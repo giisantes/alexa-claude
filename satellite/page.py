@@ -1,6 +1,9 @@
 from pathlib import Path
 import json
-from build import build, MODELS
+if __package__:
+    from .build import build, MODELS
+else:
+    from build import build, MODELS
 
 root = Path(__file__).parent
 # Share the exact same router and actions between CLI and browser.

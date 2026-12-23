@@ -6,8 +6,22 @@ import os
 import re
 import time
 
-HELP = ("Say question followed by anything, or say quiz me on a topic. "
-        "Say repeat, shorter, clear history, or stop.")
+HELP = ("Try what is a compiler, quiz me on physics, or brainstorm about games. "
+        "Say go deeper, give me an example, shorter, repeat, clear history or stop.")
+PREFIXES = {
+    "WhatIntent": "What is ",
+    "HowIntent": "How do I ",
+    "WhyIntent": "Why does ",
+    "CompareIntent": "Compare ",
+    "CanIntent": "Can you ",
+    "FollowIntent": "What about ",
+    "ExplainIntent": "Explain ",
+    "HowDoesIntent": "How does "
+}
+FOLLOW = {"ExampleIntent": "Give one concrete example of that.",
+          "DeeperIntent": "Go one level deeper on the previous answer.",
+          "ShortIntent": "Summarise your last reply in one short sentence.",
+          "HintIntent": "Give a small hint without revealing the answer."}
 MODES = {
     "chat": "Lead with a direct answer, then one useful detail.",
     "quiz": "Tutor the listener. Ask one short question at a time. Wait before revealing the answer. "
@@ -71,14 +85,35 @@ def history(attrs):
             and all(isinstance(t, str) and 0 < len(t) <= 480 for t in pair)]
 
 
-def handle(event, skill, ask):
+def project_store(user, action, title):
+    """One opt-in title per Alexa skill account. No chat transcripts."""
+    import boto3
+    from botocore.config import Config
+    from botocore.exceptions import BotoCoreError, ClientError
+    try:
+        db = boto3.client("dynamodb", config=Config(connect_timeout=1, read_timeout=1,
+                          retries={"total_max_attempts": 1}))
+        args = {"TableName": os.environ["PROJECT_TABLE"]}
+        key = {"account": {"S": user}}
+        if action == "SaveProjectIntent":
+            db.put_item(**args, Item={**key, "title": {"S": title}})
+        elif action == "ForgetProjectIntent":
+            db.delete_item(**args, Key=key)
+        else:
+            record = db.get_item(**args, Key=key, ConsistentRead=True)
+            return record.get("Item", {}).get("title", {}).get("S")
+    except (BotoCoreError, ClientError) as exc:
+        raise RuntimeError("Storage unavailable") from exc
+
+
+def handle(event, skill, ask, storage=None):
     req = event.get("request", {})
     if req.get("type") == "SessionEndedRequest":
         return {"version": "1.0", "response": {}}
     if not trusted(event, skill):
         return reply("This skill is not configured.", end=True)
     if req.get("type") == "LaunchRequest":
-        return reply("Jarvis here. Say question, quiz me on, or brainstorm about, followed by a topic.")
+        return reply("Jarvis here. Try a question starting with what is, or say quiz me on a topic.")
     if req.get("type") != "IntentRequest":
         return reply("Unsupported request.", end=True)
     intent = req.get("intent", {})
@@ -86,7 +121,7 @@ def handle(event, skill, ask):
     attrs = event["session"].get("attributes") or {}
     turns = history(attrs)
     mode = attrs.get("mode", "chat")
-    if mode not in MODES:
+    if not isinstance(mode, str) or mode not in MODES:
         mode = "chat"
     state = {"turns": turns, "mode": mode}
     if name in ("AMAZON.StopIntent", "AMAZON.CancelIntent"):
@@ -95,18 +130,37 @@ def handle(event, skill, ask):
         return reply("Session memory cleared.")
     if name == "AMAZON.RepeatIntent":
         return reply(turns[-1][1] if turns else "Nothing to repeat yet.", state)
-    if name == "ShortIntent":
+    raw = (intent.get("slots") or {}).get("query") or {}
+    value = raw.get("value")
+    query = " ".join(value.split()) if isinstance(value, str) else ""
+    if name in ("SaveProjectIntent", "ReadProjectIntent", "ForgetProjectIntent"):
+        account = (event["session"].get("user") or {}).get("userId")
+        if not storage or not account:
+            return reply("Project memory is disabled. Session chat still works.", state)
+        if name == "SaveProjectIntent" and not 1 <= len(query) <= 100:
+            return reply("Please use a short project title.", state)
+        try:
+            saved = storage(account, name, query)
+        except (RuntimeError, KeyError, OSError, ImportError):
+            return reply("I couldn't access project memory.", state)
+        if name == "SaveProjectIntent":
+            return reply("Saved for this shared account. Say forget my project to delete it.", state)
+        if name == "ForgetProjectIntent":
+            return reply("Project memory cleared.", state)
+        return reply("Your saved project is " + saved if saved else "No project saved.", state)
+    if name in FOLLOW:
         if not turns:
             return reply("Ask a question first.", state)
-        question = "Summarise your last reply in one short sentence."
-    elif name in ("QuestionIntent", "QuizIntent", "BuildIntent", "AnswerIntent"):
-        question = intent.get("slots", {}).get("query", {}).get("value", "").strip()
+        question = FOLLOW[name]
+    elif name in PREFIXES or name in ("QuestionIntent", "QuizIntent", "BuildIntent", "AnswerIntent"):
+        question = query
         if not question or len(question) > 320:
             return reply("Please say question, then a short question.", state)
+        question = PREFIXES.get(name, "") + question
         if name in ("BuildIntent", "QuizIntent"):
             mode = "build" if name == "BuildIntent" else "quiz"
             turns = []
-        elif name == "QuestionIntent" and mode == "quiz":
+        elif (name in PREFIXES or name == "QuestionIntent") and mode == "quiz":
             mode = "chat"
         elif name == "AnswerIntent" and mode != "quiz":
             return reply("Start with quiz me on, then a topic.", state)
@@ -140,4 +194,5 @@ def lambda_handler(event, context):
         finally:
             job.cancel()
 
-    return handle(event, os.environ.get("SKILL_ID"), ask)
+    storage = project_store if os.environ.get("PROJECT_TABLE") else None
+    return handle(event, os.environ.get("SKILL_ID"), ask, storage)

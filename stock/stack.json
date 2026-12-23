@@ -1,0 +1,135 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "Jarvis UK private Alexa skill with optional shared project memory",
+  "Parameters": {
+    "SkillId": {
+      "Type": "String",
+      "AllowedPattern": "amzn1[.]ask[.]skill[.][a-zA-Z0-9-]+"
+    },
+    "ApiKey": {
+      "Type": "String",
+      "NoEcho": true,
+      "MinLength": 12
+    },
+    "ProjectMemory": {
+      "Type": "String",
+      "Default": "off",
+      "AllowedValues": [
+        "off",
+        "on"
+      ]
+    }
+  },
+  "Conditions": {
+    "Remember": {
+      "Fn::Equals": [
+        {
+          "Ref": "ProjectMemory"
+        },
+        "on"
+      ]
+    }
+  },
+  "Resources": {
+    "Projects": {
+      "Type": "AWS::DynamoDB::Table",
+      "Condition": "Remember",
+      "Properties": {
+        "BillingMode": "PAY_PER_REQUEST",
+        "AttributeDefinitions": [
+          {
+            "AttributeName": "account",
+            "AttributeType": "S"
+          }
+        ],
+        "KeySchema": [
+          {
+            "AttributeName": "account",
+            "KeyType": "HASH"
+          }
+        ]
+      }
+    },
+    "MemoryAccess": {
+      "Type": "AWS::IAM::Policy",
+      "Condition": "Remember",
+      "Properties": {
+        "PolicyName": "JarvisProjectMemory",
+        "Roles": [
+          {
+            "Ref": "JarvisRole"
+          }
+        ],
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:DeleteItem"
+              ],
+              "Resource": {
+                "Fn::GetAtt": [
+                  "Projects",
+                  "Arn"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "Jarvis": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Runtime": "python3.12",
+        "Handler": "index.lambda_handler",
+        "Timeout": 8,
+        "MemorySize": 256,
+        "InlineCode": "\"\"\"Private UK Alexa skill. Deploy this file alone as handler.lambda_handler.\"\"\"\nimport concurrent.futures as futures\nimport http.client\nimport json\nimport os\nimport re\nimport time\n\nHELP = (\"Try what is a compiler, quiz me on physics, or brainstorm about games. \"\n        \"Say go deeper, give me an example, shorter, repeat, clear history or stop.\")\nPREFIXES = {\n    \"WhatIntent\": \"What is \",\n    \"HowIntent\": \"How do I \",\n    \"WhyIntent\": \"Why does \",\n    \"CompareIntent\": \"Compare \",\n    \"CanIntent\": \"Can you \",\n    \"FollowIntent\": \"What about \",\n    \"ExplainIntent\": \"Explain \",\n    \"HowDoesIntent\": \"How does \"\n}\nFOLLOW = {\"ExampleIntent\": \"Give one concrete example of that.\",\n          \"DeeperIntent\": \"Go one level deeper on the previous answer.\",\n          \"ShortIntent\": \"Summarise your last reply in one short sentence.\",\n          \"HintIntent\": \"Give a small hint without revealing the answer.\"}\nMODES = {\n    \"chat\": \"Lead with a direct answer, then one useful detail.\",\n    \"quiz\": \"Tutor the listener. Ask one short question at a time. Wait before revealing the answer. \"\n            \"Give brief feedback on each answer, then ask one new question.\",\n    \"build\": \"Suggest one achievable software project, its most interesting feature \"\n             \"and a tiny first experiment. Help refine it on later turns.\"\n}\nSYSTEM = (\"You are Jarvis, a British English voice assistant. Use at most 45 spoken words. \"\n          \"No headings, markdown, URLs, code blocks or stage directions. \"\n          \"You cannot control equipment, run commands or retrieve live data. \")\nPOOL = futures.ThreadPoolExecutor(max_workers=2)\n\n\ndef reply(text, state=None, end=False):\n    response = {\"outputSpeech\": {\"type\": \"PlainText\", \"text\": text}, \"shouldEndSession\": end}\n    if not end:\n        response[\"reprompt\"] = {\"outputSpeech\": {\"type\": \"PlainText\",\n                                 \"text\": \"Say question, followed by your question, or say stop.\"}}\n    return {\"version\": \"1.0\", \"sessionAttributes\": {} if end else state or {}, \"response\": response}\n\n\ndef speakable(value):\n    text = re.sub(r'https?://\\S+|[`*_#]', '', value)\n    text = ' '.join(''.join(c if c.isprintable() else ' ' for c in text).split())\n    if len(text) > 480:\n        text = text[:477].rsplit(' ', 1)[0] + '\u2026'\n    if not text:\n        raise ValueError(\"empty\")\n    return text\n\n\ndef claude(messages, mode, timeout):\n    conn = http.client.HTTPSConnection(\"api.anthropic.com\", timeout=timeout)\n    try:\n        payload = {\"model\": os.environ.get(\"CLAUDE_MODEL\", \"claude-haiku-4-5\"),\n                   \"max_tokens\": 160, \"messages\": messages, \"system\": SYSTEM + MODES[mode]}\n        conn.request(\"POST\", \"/v1/messages\", json.dumps(payload), {\n            \"x-api-key\": os.environ[\"ANTHROPIC_API_KEY\"],\n            \"anthropic-version\": \"2023-06-01\", \"content-type\": \"application/json\"})\n        response = conn.getresponse()\n        if response.status != 200:\n            raise RuntimeError(\"service unavailable\")\n        result = json.loads(response.read(65536))\n        return ' '.join(b[\"text\"] for b in result[\"content\"] if b[\"type\"] == \"text\")\n    finally:\n        conn.close()\n\n\ndef trusted(event, skill):\n    session = event.get(\"session\", {})\n    ctx = event.get(\"context\", {}).get(\"System\", {})\n    app = session.get(\"application\", {}).get(\"applicationId\")\n    return bool(skill and app == skill and ctx.get(\"application\", {}).get(\"applicationId\") == skill)\n\n\ndef history(attrs):\n    pairs = attrs.get(\"turns\", [])\n    if not isinstance(pairs, list):\n        return []\n    return [pair for pair in pairs[-3:] if isinstance(pair, list) and len(pair) == 2\n            and all(isinstance(t, str) and 0 < len(t) <= 480 for t in pair)]\n\n\ndef project_store(user, action, title):\n    \"\"\"One opt-in title per Alexa skill account. No chat transcripts.\"\"\"\n    import boto3\n    from botocore.config import Config\n    from botocore.exceptions import BotoCoreError, ClientError\n    try:\n        db = boto3.client(\"dynamodb\", config=Config(connect_timeout=1, read_timeout=1,\n                          retries={\"total_max_attempts\": 1}))\n        args = {\"TableName\": os.environ[\"PROJECT_TABLE\"]}\n        key = {\"account\": {\"S\": user}}\n        if action == \"SaveProjectIntent\":\n            db.put_item(**args, Item={**key, \"title\": {\"S\": title}})\n        elif action == \"ForgetProjectIntent\":\n            db.delete_item(**args, Key=key)\n        else:\n            record = db.get_item(**args, Key=key, ConsistentRead=True)\n            return record.get(\"Item\", {}).get(\"title\", {}).get(\"S\")\n    except (BotoCoreError, ClientError) as exc:\n        raise RuntimeError(\"Storage unavailable\") from exc\n\n\ndef handle(event, skill, ask, storage=None):\n    req = event.get(\"request\", {})\n    if req.get(\"type\") == \"SessionEndedRequest\":\n        return {\"version\": \"1.0\", \"response\": {}}\n    if not trusted(event, skill):\n        return reply(\"This skill is not configured.\", end=True)\n    if req.get(\"type\") == \"LaunchRequest\":\n        return reply(\"Jarvis here. Try a question starting with what is, or say quiz me on a topic.\")\n    if req.get(\"type\") != \"IntentRequest\":\n        return reply(\"Unsupported request.\", end=True)\n    intent = req.get(\"intent\", {})\n    name = intent.get(\"name\")\n    attrs = event[\"session\"].get(\"attributes\") or {}\n    turns = history(attrs)\n    mode = attrs.get(\"mode\", \"chat\")\n    if not isinstance(mode, str) or mode not in MODES:\n        mode = \"chat\"\n    state = {\"turns\": turns, \"mode\": mode}\n    if name in (\"AMAZON.StopIntent\", \"AMAZON.CancelIntent\"):\n        return reply(\"Goodbye.\", end=True)\n    if name == \"ClearIntent\":\n        return reply(\"Session memory cleared.\")\n    if name == \"AMAZON.RepeatIntent\":\n        return reply(turns[-1][1] if turns else \"Nothing to repeat yet.\", state)\n    raw = (intent.get(\"slots\") or {}).get(\"query\") or {}\n    value = raw.get(\"value\")\n    query = \" \".join(value.split()) if isinstance(value, str) else \"\"\n    if name in (\"SaveProjectIntent\", \"ReadProjectIntent\", \"ForgetProjectIntent\"):\n        account = (event[\"session\"].get(\"user\") or {}).get(\"userId\")\n        if not storage or not account:\n            return reply(\"Project memory is disabled. Session chat still works.\", state)\n        if name == \"SaveProjectIntent\" and not 1 <= len(query) <= 100:\n            return reply(\"Please use a short project title.\", state)\n        try:\n            saved = storage(account, name, query)\n        except (RuntimeError, KeyError, OSError, ImportError):\n            return reply(\"I couldn't access project memory.\", state)\n        if name == \"SaveProjectIntent\":\n            return reply(\"Saved for this shared account. Say forget my project to delete it.\", state)\n        if name == \"ForgetProjectIntent\":\n            return reply(\"Project memory cleared.\", state)\n        return reply(\"Your saved project is \" + saved if saved else \"No project saved.\", state)\n    if name in FOLLOW:\n        if not turns:\n            return reply(\"Ask a question first.\", state)\n        question = FOLLOW[name]\n    elif name in PREFIXES or name in (\"QuestionIntent\", \"QuizIntent\", \"BuildIntent\", \"AnswerIntent\"):\n        question = query\n        if not question or len(question) > 320:\n            return reply(\"Please say question, then a short question.\", state)\n        question = PREFIXES.get(name, \"\") + question\n        if name in (\"BuildIntent\", \"QuizIntent\"):\n            mode = \"build\" if name == \"BuildIntent\" else \"quiz\"\n            turns = []\n        elif (name in PREFIXES or name == \"QuestionIntent\") and mode == \"quiz\":\n            mode = \"chat\"\n        elif name == \"AnswerIntent\" and mode != \"quiz\":\n            return reply(\"Start with quiz me on, then a topic.\", state)\n    else:\n        return reply(HELP, state)\n    messages = [{\"role\": role, \"content\": text} for pair in turns\n                for role, text in zip((\"user\", \"assistant\"), pair)]\n    messages.append({\"role\": \"user\", \"content\": question})\n    try:\n        text = speakable(ask(messages, mode))\n    except TimeoutError:\n        return reply(\"Claude took too long. Please try a shorter question.\", state)\n    except (OSError, http.client.HTTPException, RuntimeError, KeyError, TypeError, ValueError):\n        return reply(\"I couldn't reach Claude. Check the service, API key and credit.\", state)\n    pairs = (turns + [[question, text]])[-3:]\n    while pairs and len(json.dumps(pairs)) > 5500:\n        pairs.pop(0)\n    return reply(text, {\"mode\": mode, \"turns\": pairs})\n\n\ndef lambda_handler(event, context):\n    deadline = time.monotonic() + min(5.8, context.get_remaining_time_in_millis()/1000 - 0.6)\n\n    def ask(messages, mode):\n        left = deadline - time.monotonic()\n        if left <= 0.1:\n            raise TimeoutError\n        job = POOL.submit(claude, messages, mode, left)\n        try:\n            return job.result(timeout=left)\n        finally:\n            job.cancel()\n\n    storage = project_store if os.environ.get(\"PROJECT_TABLE\") else None\n    return handle(event, os.environ.get(\"SKILL_ID\"), ask, storage)\n",
+        "Environment": {
+          "Variables": {
+            "SKILL_ID": {
+              "Ref": "SkillId"
+            },
+            "ANTHROPIC_API_KEY": {
+              "Ref": "ApiKey"
+            },
+            "PROJECT_TABLE": {
+              "Fn::If": [
+                "Remember",
+                {
+                  "Ref": "Projects"
+                },
+                ""
+              ]
+            }
+          }
+        },
+        "Events": {
+          "Voice": {
+            "Type": "AlexaSkill",
+            "Properties": {
+              "SkillId": {
+                "Ref": "SkillId"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "Endpoint": {
+      "Value": {
+        "Fn::GetAtt": [
+          "Jarvis",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

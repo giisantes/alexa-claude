@@ -7,6 +7,10 @@ import re
 MODELS = {"D9N29T": 3, "B7W64E": 4, "C2N6L4": 5}
 COMMANDS = {
     "status": ["system check", "jarvis status"],
+    "agenda": ["read my agenda", "what is on my calendar today", "read today's agenda"],
+    "pause": ["pause room music"],
+    "play": ["resume room music"],
+    "skip": ["skip this track"],
     "clock": ["what time is it", "tell me the time"],
     "start": ["start focus mode", "start a study session"],
     "remaining": ["focus status", "how long is left in focus mode"],
@@ -37,7 +41,39 @@ def guard(condition, response):
             "then": [say(response), {"stop": "No further processing"}]}
 
 
-def build(devices, agent):
+def linked_routes():
+    """Only static per-room entity IDs can be addressed. No LLM or arbitrary actions."""
+    agenda = [
+        guard("{{ not calendar_id }}", "No calendar linked to this room."),
+        guard("{{ states(calendar_id) in ['unknown','unavailable'] }}", "The calendar is unavailable."),
+        {"action": "calendar.get_events", "target": {"entity_id": "{{ calendar_id }}"},
+         "data": {"start_date_time": "{{ now().isoformat() }}",
+                  "end_date_time": "{{ (today_at('00:00') + timedelta(days=1)).isoformat() }}"},
+         "continue_on_error": True, "response_variable": "agenda"},
+        guard("{{ agenda is not defined or not agenda or calendar_id not in agenda }}",
+              "I couldn't read the calendar."),
+        say("""{% set events = agenda[calendar_id].events %}
+{% if not events %}Nothing else on your calendar today.
+{% else %}{% for item in (events | sort(attribute='start'))[:3] %}
+{% if item.start | length == 10 %}All day{% else %}{{ as_local(as_datetime(item.start)).strftime('%H:%M') }}{% endif %}, {{ item.summary | default('Busy', true) | striptags | truncate(85, true) }}.
+{% endfor %}{% if events | length > 3 %}And {{ events | length - 3 }} more.{% endif %}{% endif %}""")]
+    routes = [branch("agenda", agenda)]
+    for key, service, message in [("pause", "media_pause", "Pause requested."),
+                                  ("play", "media_play", "Playback requested."),
+                                  ("skip", "media_next_track", "Next track requested.")]:
+        routes.append(branch(key, [
+            guard("{{ not player_id }}", "No music player linked to this room."),
+            guard("{{ states(player_id) in ['unknown','unavailable'] }}", "The player is unavailable."),
+            call("media_player." + service, "{{ player_id }}"), say(message)]))
+    return routes
+
+
+def build(devices, agent, calendars=None, players=None):
+    calendars, players = calendars or {}, players or {}
+    for links, domain in [(calendars, "calendar"), (players, "media_player")]:
+        for source, target in links.items():
+            if source not in {entity for _, entity in devices} or not re.fullmatch(domain + r"\.[a-z0-9_]+", target):
+                raise ValueError("Invalid room or target for " + domain)
     if not re.fullmatch(r"conversation\.[a-z0-9_]+", agent) or agent == "conversation.home_assistant":
         raise ValueError("Provide a dedicated Claude conversation entity")
     if not devices:
@@ -53,7 +89,8 @@ def build(devices, agent):
         if len(slug) > 100:
             raise ValueError("Use a shorter satellite ID")
         label = f"Dot {MODELS[model]} / {entity.split('.')[1]}"
-        table[entity] = {"slug": slug, "gen": MODELS[model]}
+        table[entity] = {"slug": slug, "gen": MODELS[model],
+                         "calendar": calendars.get(entity, ""), "player": players.get(entity, "")}
         package["input_boolean"][slug + "_cloud"] = {"name": label + " / Allow Claude",
                                                      "initial": False}
         package["input_text"][slug + "_session"] = {"name": label + " / Conversation ID",
@@ -84,6 +121,7 @@ def build(devices, agent):
         branch("cancel", [call("timer.cancel", "{{ focus }}"), say("Focus mode is off.")]),
         branch("clear", [call("input_text.set_value", "{{ session }}", value=""),
                          say("The next question will start a new conversation.")])]
+    routes.extend(linked_routes())
     prompts = {"question": "", "quiz": "Start a quiz. Ask one question and wait for my answer. Topic: ",
                "answer": "My quiz answer is: ", "build": "Pitch one useful project and a first step using ",
                "short": "Summarise the last answer in one sentence."}
@@ -111,6 +149,8 @@ def build(devices, agent):
             {"variables": {"devices": table, "agent": agent, "source": "{{ trigger.satellite_id | default('', true) }}"}},
             guard("{{ source not in devices }}", "This voice device is not set up for Jarvis."),
             {"variables": {"slug": "{{ devices[source].slug }}", "prompts": prompts,
+                           "calendar_id": "{{ devices[source].calendar }}",
+                           "player_id": "{{ devices[source].player }}",
                            "query": "{{ (trigger.slots | default({})).get('query', '') | trim }}"}},
             {"variables": {"focus": "timer.{{ slug }}", "cloud": "input_boolean.{{ slug }}_cloud",
                            "session": "input_text.{{ slug }}_session"}},
@@ -127,8 +167,13 @@ if __name__ == "__main__":
     cli.add_argument("--device", action="append", nargs=2, required=True, metavar=("MODEL", "ENTITY"))
     cli.add_argument("--agent", required=True)
     cli.add_argument("--output", default="jarvis.yaml")
+    for flag in ("calendar", "player"):
+        cli.add_argument("--" + flag, action="append", nargs=2, default=[], metavar=("SATELLITE","TARGET"))
     args = cli.parse_args()
-    content = build(args.device, args.agent)
+    for links in (args.calendar, args.player):
+        if len(links) != len(dict(links)):
+            cli.error("Only one link per room and service is allowed")
+    content = build(args.device, args.agent, dict(args.calendar), dict(args.player))
     with Path(args.output).open("x") as out:
         json.dump(content, out, indent=2, ensure_ascii=False)
         out.write("\n")

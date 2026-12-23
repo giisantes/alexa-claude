@@ -12,3 +12,9 @@ for(let subset=1;subset<8;subset++){
  const config=make(selected,agent);
  console.log(JSON.stringify([selected,config]));
 }
+const linked=devices.map(([m,e],i)=>[m,e,"calendar.room_"+i,"media_player.room_"+i]);
+for(const pair of [["calendar.x","light.bad"],["switch.x","media_player.x"]]){
+ assert.throws(()=>make([[...devices[0],...pair]],agent));
+}
+assert.throws(()=>make([["D9N29T","","calendar.study",""]],agent));
+console.log(JSON.stringify([linked,make(linked,agent)]));

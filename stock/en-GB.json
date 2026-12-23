@@ -3,21 +3,238 @@
     "languageModel": {
       "invocationName": "project jarvis",
       "intents": [
-        {"name":"QuestionIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
-         "samples":["question {query}","tell me about {query}","explain {query}","my question is {query}"]},
-        {"name":"QuizIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
-         "samples":["quiz me on {query}","test me on {query}"]},
-        {"name":"AnswerIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
-         "samples":["my answer is {query}","I think {query}"]},
-        {"name":"BuildIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
-         "samples":["brainstorm about {query}","give me a project using {query}"]},
-        {"name":"ClearIntent","samples":["clear history","forget everything","reset session"]},
-        {"name":"ShortIntent","samples":["shorter","sum that up","make it shorter"]},
-        {"name":"AMAZON.HelpIntent","samples":[]},
-        {"name":"AMAZON.CancelIntent","samples":[]},
-        {"name":"AMAZON.StopIntent","samples":[]},
-        {"name":"AMAZON.RepeatIntent","samples":[]},
-        {"name":"AMAZON.FallbackIntent","samples":[]}
+        {
+          "name": "QuestionIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "question {query}",
+            "tell me about {query}",
+            "my question is {query}"
+          ]
+        },
+        {
+          "name": "QuizIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quiz me on {query}",
+            "test me on {query}"
+          ]
+        },
+        {
+          "name": "AnswerIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "my answer is {query}",
+            "I think {query}"
+          ]
+        },
+        {
+          "name": "BuildIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "brainstorm about {query}",
+            "give me a project using {query}"
+          ]
+        },
+        {
+          "name": "ClearIntent",
+          "samples": [
+            "clear history",
+            "forget everything",
+            "reset session"
+          ]
+        },
+        {
+          "name": "ShortIntent",
+          "samples": [
+            "shorter",
+            "sum that up",
+            "make it shorter"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.RepeatIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "WhatIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what is {query}"
+          ]
+        },
+        {
+          "name": "HowIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "how do i {query}"
+          ]
+        },
+        {
+          "name": "WhyIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "why does {query}"
+          ]
+        },
+        {
+          "name": "CompareIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "compare {query}"
+          ]
+        },
+        {
+          "name": "CanIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "can you {query}"
+          ]
+        },
+        {
+          "name": "FollowIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what about {query}"
+          ]
+        },
+        {
+          "name": "ExplainIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "explain {query}"
+          ]
+        },
+        {
+          "name": "HowDoesIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "how does {query}"
+          ]
+        },
+        {
+          "name": "SaveProjectIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "remember my project is {query}"
+          ]
+        },
+        {
+          "name": "DeeperIntent",
+          "samples": [
+            "go deeper",
+            "tell me more"
+          ]
+        },
+        {
+          "name": "ExampleIntent",
+          "samples": [
+            "give me an example",
+            "show me an example"
+          ]
+        },
+        {
+          "name": "HintIntent",
+          "samples": [
+            "give me a hint",
+            "hint please"
+          ]
+        },
+        {
+          "name": "ForgetProjectIntent",
+          "samples": [
+            "forget my project",
+            "delete my project"
+          ]
+        },
+        {
+          "name": "ReadProjectIntent",
+          "samples": [
+            "read my project",
+            "recall my project"
+          ]
+        }
       ],
       "types": []
     }

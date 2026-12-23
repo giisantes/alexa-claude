@@ -6,6 +6,12 @@ device unlock, Raspberry Pi, Bluetooth relay or desktop microphone is included.
 
 [Open the model-by-model setup guide](Setup.md) for speaker pairing, deployment and first tests.
 
+## Test before deploying
+
+Run `python3 -B -m stock.preview` for a local typed walkthrough. Try “open project jarvis”, “what is a stack” and “give me an example”. Replies show how the request is routed. This preview has no network or account dependencies.
+
+For the stock skill, [Setup.md](Setup.md) includes an AWS CloudFormation option with a skill-scoped trigger, plus the manual Lambda path below. The optional DynamoDB feature remembers one shared project title. It defaults to off. For an existing Assist satellite, the setup page accepts per-room calendar and music player links. These calls do not use Claude.
+
 ## Pick your route
 
 | What you already have | What you get | What you say |
@@ -77,18 +83,21 @@ Sentence triggers apply across the Home Assistant instance and can shadow existi
 
 ## Offline verification and maintenance
 
-Run from the extracted jarvis-v2 directory. Tests use fake credentials, simulated Alexa requests, mock Anthropic responses and generated configuration. They never contact a Dot or cloud service.
+Run from the extracted jarvis-v2 directory. Use Python 3.10+, Node.js 18+ and Jinja2 3.x for full offline validation. The typed preview needs Python only. Tests use fake credentials, simulated Alexa requests, mock Anthropic responses and generated configuration. They never contact a Dot or cloud service.
 
 ~~~sh
-python3 -B -m unittest -v
-python3 -B satellite/page.py
-node tests/page.js | python3 -B -m tests.compare
-python3 -B release.py
+python3 -B verify.py
 ~~~
 
-The page comparison checks all seven nonempty combinations of generations. Real Alexa model validation, account linking to the test device, live speech recognition, Jinja rendering inside Home Assistant, timing, wake-word accuracy and physical buttons remain hardware or service acceptance tests. Verify mute, volume, LED indication, timeout recovery and a full focus alert on each device. Avoid relying on this project for critical reminders.
+After editing source, run `python3 -B release.py` and repeat verification. The release builder regenerates the page, stack and both ZIPs from an explicit file list. It overwrites generated files. Never put personal values in source templates.
+
+The page comparison checks all seven nonempty combinations of generations plus a linked three-room scenario. Jinja2 tests render the actual templates against simulated states. They do not validate the full Home Assistant schema. AWS deployment, DynamoDB persistence and provider integrations still need live tests. Real Alexa model validation, account linking to the test device, live speech recognition, Jinja rendering inside Home Assistant, timing, wake-word accuracy and physical buttons remain hardware or service acceptance tests. Verify mute, volume, LED indication, timeout recovery and a full focus alert on each device. Avoid relying on this project for critical reminders.
 
 ## References
+
+- [AWS SAM Alexa skill event](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/sam-property-function-alexaskill.html)
+- [Home Assistant calendar events](https://www.home-assistant.io/actions/calendar.get_events/)
+- [Home Assistant media players](https://www.home-assistant.io/integrations/media_player/)
 
 - [Custom skill hosting and ID validation](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html)
 - [Alexa phrase slots](https://developer.amazon.com/en-GB/docs/alexa/custom-skills/slot-type-reference.html)
