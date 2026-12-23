@@ -326,7 +326,8 @@
         {
           "name": "JarvisIntent",
           "samples": [
-            "jarvis {query}"
+            "jarvis {query}",
+            "ask jarvis {query}"
           ],
           "slots": [
             {
@@ -338,7 +339,9 @@
         {
           "name": "ClaudeIntent",
           "samples": [
-            "claude {query}"
+            "claude {query}",
+            "ask claude {query}",
+            "tell claude {query}"
           ],
           "slots": [
             {
@@ -363,6 +366,138 @@
           "name": "DeviceCodeIntent",
           "samples": [
             "show device code"
+          ]
+        },
+        {
+          "name": "WhyIsIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "why is {query}"
+          ]
+        },
+        {
+          "name": "WhatAreIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what are {query}"
+          ]
+        },
+        {
+          "name": "HowCanIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "how can i {query}"
+          ]
+        },
+        {
+          "name": "WhoIsIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "who is {query}"
+          ]
+        },
+        {
+          "name": "WhatShouldIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what should i {query}"
+          ]
+        },
+        {
+          "name": "WhenShouldIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "when should i {query}"
+          ]
+        },
+        {
+          "name": "IsItIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "is it {query}"
+          ]
+        },
+        {
+          "name": "CouldYouIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "could you {query}"
+          ]
+        },
+        {
+          "name": "WhatsIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "what's {query}"
+          ]
+        },
+        {
+          "name": "WhichIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "which {query}"
+          ]
+        },
+        {
+          "name": "BriefIntent",
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "brief me on {query}"
           ]
         }
       ],

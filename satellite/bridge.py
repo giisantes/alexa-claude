@@ -130,7 +130,7 @@ class Commands(BaseHTTPRequestHandler):
             result=self.server.dispatch(payload["room"],payload["phrase"])
         except Exception:
             result="Command unconfirmed. Check Claude Code before submitting again."
-        body=json.dumps({"answer":result}).encode()
+        body=json.dumps(result if isinstance(result,dict) else {"answer":result}).encode()
         self.send_response(200)
         self.send_header("Content-Type","application/json")
         self.send_header("Content-Length",str(len(body)))
@@ -159,7 +159,9 @@ def main():
     def dispatch(room,phrase):
         if room not in config.get("rooms",[]):
             return "This room is not registered."
-        return VoiceDesk(LocalStore(args.db,room),room,config).run(phrase)
+        desk=VoiceDesk(LocalStore(args.db,room),room,config)
+        answer=desk.run(phrase)
+        return {"answer":answer,"briefing":desk.briefing}
 
     with WakeServer(("127.0.0.1",10420),Wake) as wake, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:
         wake.engine=lambda:KaldiRecognizer(model,16000)

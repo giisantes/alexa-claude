@@ -2,6 +2,18 @@
 
 For a standard Dot, deploy once, then follow the matching generation below. No USB cable, replacement board or firmware change is required for the skill. It still uses Alexa.
 
+## Alexa voice with Claude answers on a standard Dot
+
+Use the same skill for all three generations. Keep the Dot on stock software. If upgrading, replace **both** the Lambda code (or update the CloudFormation stack) and the UK interaction model, then save and rebuild the model. No custom voice or streaming service is needed.
+
+1. Say “Alexa, open Project Jarvis”. Substitute the configured Amazon wake word if different. Wait for the greeting.
+2. Say “Claude, give me three ideas for a C plus plus project”. The model’s reply is returned as plain speech text. If the skill closes, reopen it before continuing.
+3. Say “Jarvis, which one is easiest?” or “give me an example”. Say “repeat” to replay the previous model answer without another call. “Stop” ends the skill session.
+4. With a linked project, say “brief me on demo” for Claude’s summary, or “update on demo” for a direct readout. The summary sends the commit date and up to 100 cleaned characters of its subject to Anthropic. This can include private information. Only use it where permitted.
+5. In the Alexa developer simulator, compare the response's outputSpeech.text with what the speaker reads. A recognised request outside this skill can still be answered by Amazon. If Alexa's normal assistant replies, check that the skill is open and the latest en-GB model has been built.
+
+Charges may apply to live requests. The offline test uses fabricated device identifiers and fake Anthropic responses and cannot validate microphones, Amazon's recogniser, physical playback or account setup.
+
 ## Use Claude Code and voice names
 
 Follow [Cloud.md](Cloud.md) for project access, the device-code step and the optional streaming wake detector. Use the template for persistent names and project dispatch. Stock Echo invocation still requires the Amazon wake word. The template creates a voice desk table even with ProjectMemory off. Leave DeskConfig at its default until your speaker is identified.

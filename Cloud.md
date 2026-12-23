@@ -63,9 +63,15 @@ This is a non-functional example. Use your own device code. An empty routine tok
 
 ## 3. Use it away from the computer
 
+On a standard Dot say “Alexa, open Project Jarvis” first. Say “Claude” or “Jarvis” followed by a question while the skill is listening. The Alexa service handles recognition and playback. Claude generates answers. Direct readouts, project commands and error messages remain deterministic.
+
+On an existing satellite, regenerate the main jarvis.yaml and restart the updated bridge for “brief me on”. The room must be registered, cloud-enabled and linked to a project, with commands.yaml installed. Select the dedicated Anthropic conversation entity when generating the package. The bridge returns the observation and Home Assistant sends it to that agent. The package cannot verify which backend you chose. “Ask Claude” plus a question works without the project bridge.
+
+
 | Say | What to expect |
 | --- | --- |
 | “List projects” | The first ten configured names on an authorised speaker |
+| “Brief me on demo” | Claude summarises the commit date and shortened subject in a fresh conversation. Use only when allowed to share that subject with Anthropic. |
 | “Update on demo” | The default branch's latest commit date and first line |
 | “Work on demo to add a dark mode toggle” | A read-back of the recognised task, up to 240 characters |
 | “Confirm work” | One attempt to start a cloud session within 60 seconds, in the same skill session or satellite room |

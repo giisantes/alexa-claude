@@ -69,6 +69,7 @@ class VoiceDesk:
 
     def run(self, phrase, expected=None):
         self.proposal = None
+        self.briefing = None
         text = " ".join(phrase.lower().strip(" .,!?").split())
         if not text or len(text)>360:
             return "Please use a shorter command."
@@ -117,20 +118,23 @@ class VoiceDesk:
             key,sep,task = text[8:].partition(" to ")
             if not sep or not 3<=len(task)<=240:
                 return "Say work on, the project name, to, and a short task."
-        elif text.startswith(("update on ","progress on ")):
+        elif text.startswith(("update on ","progress on ","brief me on ")):
             key = text.split(" on ",1)[1]
         else:
             return "Try list projects, update on, progress on, or work on a project."
         project = projects.get(key)
         if not PROJECT.fullmatch(key) or not project or not REPO.fullmatch(project.get("repo","")):
             return "Unknown project. Say list projects."
-        if text.startswith(("update on ","progress on ")):
+        if text.startswith(("update on ","progress on ","brief me on ")):
             receipt = None
             if text.startswith("progress"):
                 receipt = self.store.get("run:"+key,{})
                 if not receipt or receipt.get("repo")!=project["repo"]:
                     return "No recorded submission for this project."
-            return project_update(project,receipt,self.send)
+            fact = project_update(project,receipt,self.send)
+            if text.startswith("brief me on "):
+                self.briefing = fact
+            return fact
         trigger = project.get("routine_id","")
         if not TRIGGER.fullmatch(trigger) or not project.get("routine_token"):
             return "This project only supports updates."

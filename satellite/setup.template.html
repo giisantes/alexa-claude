@@ -24,7 +24,7 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <section>
 <small>CLAUDE CODE &nbsp; / &nbsp; CLOUD</small>
 <h2>Work on a project by voice</h2>
-<p>A stock Echo needs the Amazon wake word first. Open Project Jarvis, then say “add name Nova” or “hey Nova, update on demo”. A compatible streaming satellite can listen directly for Jarvis, Claude or a saved name with the optional local bridge.</p>
+<p>On all three stock Dots, Claude writes the answers and Alexa speaks them. Use the Amazon wake word first. Open Project Jarvis, then say “add name Nova” or “hey Nova, update on demo”. A compatible streaming satellite can listen directly for Jarvis, Claude or a saved name with the optional local bridge.</p>
 <details><summary>Build a project configuration</summary>
 <p>Generate a starter file for one project. This form accepts identifiers only. Add credentials privately in AWS or your bridge configuration after download. Read Cloud.md before enabling work.</p>
 <form id="cloudForm">
@@ -36,7 +36,7 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 </form></details>
 <details><summary>Try these commands</summary>
 <ol><li>“List names” and “add name Nova”. For a stock skill, use “hey Nova” followed by the command while the skill is open.</li>
-<li>“Update on demo” reads a commit. “Work on demo to improve the tests” reads back a proposed task.</li>
+<li>“Update on demo” reads the latest commit directly. “Brief me on demo” sends its date and shortened subject to Claude for a summary. “Work on demo to improve the tests” reads back a proposed task.</li>
 <li>“Confirm work” submits once, or “cancel task” discards the proposal.</li>
 <li>“Progress on demo” looks for a matching pull request. No match means the run status is unknown.</li></ol>
 </details></section>
@@ -48,7 +48,7 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <p>Use the same private UK skill on all three. Alexa still handles the wake word and voice. A cloud function sends the question to Claude.</p>
 <ol><li>Create an English (UK) custom Alexa skill. Import <code>stock/en-GB.json</code> into the JSON editor and build the model.</li>
 <li>Deploy <code>stock/handler.py</code> or <code>stock/lambda.zip</code> in AWS Lambda. Follow the README for the skill ID check, API key and endpoint.</li>
-<li>Test in development mode on the linked Amazon account. Try “Alexa, open Project Jarvis”, then “Quiz me on C plus plus”.</li></ol>
+<li>Test in development mode on the linked Amazon account. Try “Alexa, open Project Jarvis”, then “Claude, explain C plus plus pointers”.</li></ol>
 <p>Anyone near the speaker could use the skill. Keep it private and monitor API spending.</p>
 </section>
 <section hidden id="sat">

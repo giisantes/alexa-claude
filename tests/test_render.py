@@ -51,7 +51,9 @@ class Render(TestCase):
                 self.ctx.update(self.render(action["variables"]))
             elif "if" in action:
                 if self.render(action["if"][0]["value_template"]):
-                    return self.execute(action["then"])
+                    result=self.execute(action["then"])
+                    if result is not None:
+                        return result
             elif "choose" in action:
                 for route in action["choose"]:
                     if route["conditions"][0]["id"]==self.ctx["trigger"]["id"]:
@@ -126,3 +128,19 @@ class Render(TestCase):
         self.disable=True
         self.assertIn("off",self.say("question",query="Now?"))
         self.assertEqual(self.calls[-1]["action"],"conversation.process")
+
+    def test_brief_only_shares_observation(self):
+        self.assertIn("off",self.say("brief",query="demo"))
+        self.assertEqual(self.calls,[])
+        self.states["input_boolean.jarvis_dot_3_cloud"]="on"
+        self.assertIn("couldn't",self.say("brief",query="demo"))
+        self.responses["report"]={"status":200,"content":{"briefing":"Fix audio", "extra":"PRIVATE"}}
+        self.responses["result"]={"conversation_id":"new","response":{"response_type":"action_done",
+                                  "speech":{"plain":{"speech":"Claude summary"}}}}
+        self.states["input_text.jarvis_dot_3_session"]="previous"
+        self.assertEqual(self.say("brief",query="demo"),"Claude summary")
+        data=self.calls[-2]["data"]
+        self.assertEqual(data["agent_id"],AGENT)
+        self.assertNotIn("conversation_id",data)
+        self.assertIn("Fix audio",data["text"])
+        self.assertNotIn("PRIVATE",str(data))

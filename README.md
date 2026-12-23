@@ -1,5 +1,16 @@
 # Project for Echo Dot 3, 4 and 5
 
+**Claude writes the answer. Alexa speaks it.** The same private English (UK) skill targets Echo Dot generations 3, 4 and 5. A standard Dot uses its existing Amazon wake word. After opening the skill, say “Claude, explain the difference between a branch and a fork” or “Jarvis, how can I test that?”. The skill sends the recognised question to Anthropic and returns Claude’s text for Alexa to read. If Claude is unavailable, the skill reports the error.
+
+| What to say inside Project Jarvis | What happens |
+| --- | --- |
+| “Claude, why does this happen?” | Claude answers with recent conversation context. |
+| “Brief me on demo” | Claude summarises the latest GitHub commit date and shortened subject. |
+| “Update on demo” | The skill reads the GitHub observation without a model call. |
+| “Work on demo to add tests” | The skill reads back the task. “Confirm work” starts the configured Claude Code routine. |
+
+The controls, failure messages and task receipts use fixed wording. A project briefing starts a fresh conversation. It does not send a GitHub token, diff, commit body or previous conversation to Claude. The subject can itself be sensitive. Use the direct update command if the subject should stay out of Anthropic chat.
+
 Open **Start.html** locally. No installation or account is needed to use the configurator.
 This project contains two integrations, with no replacement electronics. No firmware image,
 device unlock, Raspberry Pi, Bluetooth relay or desktop microphone is included.

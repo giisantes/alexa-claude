@@ -12,7 +12,7 @@ def ref(name):
 
 def bundled():
     source = (ROOT / "handler.py").read_text()
-    line = "from stock.desk import VoiceDesk, DdbStore, SessionStore, device_code"
+    line = "from stock.desk import VoiceDesk, DdbStore, SessionStore, device_code, DEFAULT_NAMES"
     assert source.count(line)==1
     return source.replace(line,(ROOT/"desk.py").read_text())
 

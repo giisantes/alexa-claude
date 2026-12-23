@@ -9,7 +9,7 @@ stock/__init__.py stock/en-GB.json stock/handler.py stock/desk.py stock/lambda.z
 stock/stack.py stock/stack.json stock/preview.py
 satellite/__init__.py satellite/check.jinja satellite/build.py satellite/page.py
 satellite/setup.template.html satellite/voice.txt tests/__init__.py tests/test_project.py
-tests/page.js tests/compare.py tests/test_voice.py tests/test_render.py tests/test_desk.py
+tests/page.js tests/compare.py tests/test_voice.py tests/test_render.py tests/test_desk.py tests/test_claude_responses.py
 satellite/bridge.py satellite/commands.py satellite/commands.yaml""".split()
 
 
