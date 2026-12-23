@@ -1,4 +1,5 @@
-"""Private UK Alexa skill. Deploy this file alone as handler.lambda_handler."""
+"""Private UK Alexa skill. Deploy the generated lambda.zip."""
+from stock.desk import VoiceDesk, DdbStore, SessionStore, device_code
 import concurrent.futures as futures
 import http.client
 import json
@@ -6,8 +7,15 @@ import os
 import re
 import time
 
+DESK = {
+    "NamesIntent":"list names", "AddNameIntent":"add name ", "RemoveNameIntent":"remove name ",
+    "UpdateIntent":"update on ", "ProgressIntent":"progress on ", "WorkIntent":"work on ",
+    "ConfirmIntent":"confirm work", "CancelTaskIntent":"cancel task", "ProjectsIntent":"list projects",
+    "JarvisIntent":"hey jarvis ", "ClaudeIntent":"hey claude ", "HeyIntent":"hey "
+}
+
 HELP = ("Try what is a compiler, quiz me on physics, or brainstorm about games. "
-        "Say go deeper, give me an example, shorter, repeat, clear history or stop.")
+        "Say list names, add name Nova, list projects, update on a project, or stop.")
 PREFIXES = {
     "WhatIntent": "What is ",
     "HowIntent": "How do I ",
@@ -106,7 +114,7 @@ def project_store(user, action, title):
         raise RuntimeError("Storage unavailable") from exc
 
 
-def handle(event, skill, ask, storage=None):
+def handle(event, skill, ask, storage=None, desk_factory=None):
     req = event.get("request", {})
     if req.get("type") == "SessionEndedRequest":
         return {"version": "1.0", "response": {}}
@@ -124,6 +132,10 @@ def handle(event, skill, ask, storage=None):
     if not isinstance(mode, str) or mode not in MODES:
         mode = "chat"
     state = {"turns": turns, "mode": mode}
+    if attrs.get("aliases"):
+        state["aliases"] = attrs["aliases"]
+    if attrs.get("confirmation"):
+        state["confirmation"] = attrs["confirmation"]
     if name in ("AMAZON.StopIntent", "AMAZON.CancelIntent"):
         return reply("Goodbye.", end=True)
     if name == "ClearIntent":
@@ -133,6 +145,46 @@ def handle(event, skill, ask, storage=None):
     raw = (intent.get("slots") or {}).get("query") or {}
     value = raw.get("value")
     query = " ".join(value.split()) if isinstance(value, str) else ""
+    if name=="DeviceCodeIntent":
+        code = device_code(event["context"]["System"].get("device",{}).get("deviceId"))
+        if not code:
+            return reply("No device identifier was provided.",state)
+        result = reply("I sent your device code to the Alexa app.",state)
+        result["response"]["card"]={"type":"Simple","title":"Jarvis device code","content":code}
+        return result
+    if name in DESK:
+        device = device_code(event["context"]["System"].get("device",{}).get("deviceId"))
+        try:
+            desk = desk_factory(device) if desk_factory and device else VoiceDesk(SessionStore(state),"",{})
+            phrase = DESK[name] + query
+            if phrase.startswith("hey "):
+                alias,_,command = phrase[4:].lower().partition(" ")
+                if alias.strip(",") not in desk.names():
+                    return reply("Say add name followed by the name first.",state)
+                phrase = command.strip(" .,!?")
+                if not phrase:
+                    return reply("Yes?",state)
+                if phrase.startswith("hey "):
+                    return reply("Please use only one name.",state)
+                if not phrase.startswith(tuple(DESK.values())+("add wake word ","remove wake word ")):
+                    name,query = "QuestionIntent",phrase
+            if name in DESK:
+                if phrase=="confirm work":
+                    nonce = state.pop("confirmation",None)
+                    if not nonce:
+                        return reply("Please request a task in this session first.",state)
+                    answer = desk.run(phrase,expected=nonce)
+                else:
+                    answer = desk.run(phrase)
+                    if desk.proposal:
+                        state["confirmation"] = desk.proposal
+                    elif phrase=="cancel task":
+                        state.pop("confirmation",None)
+                if name=="AddNameIntent" and isinstance(desk.store,SessionStore) and not desk.device:
+                    answer+=" Session only."
+                return reply(answer,state)
+        except Exception:
+            return reply("Project service unavailable. Check Claude Code before resubmitting work.",state)
     if name in ("SaveProjectIntent", "ReadProjectIntent", "ForgetProjectIntent"):
         account = (event["session"].get("user") or {}).get("userId")
         if not storage or not account:
@@ -178,7 +230,7 @@ def handle(event, skill, ask, storage=None):
     pairs = (turns + [[question, text]])[-3:]
     while pairs and len(json.dumps(pairs)) > 5500:
         pairs.pop(0)
-    return reply(text, {"mode": mode, "turns": pairs})
+    return reply(text, {**state, "mode": mode, "turns": pairs})
 
 
 def lambda_handler(event, context):
@@ -195,4 +247,17 @@ def lambda_handler(event, context):
             job.cancel()
 
     storage = project_store if os.environ.get("PROJECT_TABLE") else None
-    return handle(event, os.environ.get("SKILL_ID"), ask, storage)
+    def factory(code):
+        store = DdbStore(os.environ["DESK_TABLE"],code)
+        config = json.loads(os.environ.get("DESK_CONFIG") or "{}")
+        return VoiceDesk(store,code,config)
+
+    enabled = factory if os.environ.get("DESK_TABLE") else None
+    if event.get("request",{}).get("intent",{}).get("name") in DESK and enabled:
+        job = POOL.submit(handle,event,os.environ.get("SKILL_ID"),ask,storage,enabled)
+        try:
+            return job.result(timeout=max(0,deadline-time.monotonic()))
+        except TimeoutError:
+            job.cancel()
+            return reply("Request timed out. Check Claude Code before repeating a task.",end=True)
+    return handle(event, os.environ.get("SKILL_ID"), ask, storage, enabled)

@@ -1,6 +1,15 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const code=fs.readFileSync("Start.html","utf8").split("<script>")[1].split("const el=id")[0];
 const make=vm.runInNewContext(code+"\ncreatePackage");
+const configFor=vm.runInNewContext(code+"\nprojectConfig");
+assert.throws(()=>configFor("demo","example/repo","assist_satellite.study","not-a-routine"));
+assert.throws(()=>configFor("demo","../repo","assist_satellite.study",""));
+assert.throws(()=>configFor("demo","example/repo","invalid",""));
+const demo=configFor("demo","example/repo","assist_satellite.study","trig_demo");
+assert.equal(demo.projects.demo.routine_token,"");
+assert.equal(demo.rooms[0],demo.devices[0]);
+const cloud=configFor("demo","example/repo","0123456789abcdef01234567","");
+assert(!cloud.rooms && !cloud.projects.demo.routine_id);
 const devices=[["D9N29T","assist_satellite.study"],["B7W64E","assist_satellite.kitchen"],["C2N6L4","assist_satellite.bedroom"]];
 const agent="conversation.claude";
 assert.throws(()=>make([],agent));

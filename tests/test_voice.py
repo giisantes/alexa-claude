@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock, patch
 from stock import handler as h
-from stock.stack import template
+from stock.stack import template, bundled
 from tests.test_project import SKILL, event, speech
 
 
@@ -77,7 +77,7 @@ class Voice(TestCase):
         f=t["Resources"]["Jarvis"]["Properties"]
         self.assertEqual(f["Events"]["Voice"]["Properties"]["SkillId"],{"Ref":"SkillId"})
         self.assertNotIn("ApiKey",str(t["Outputs"]))
-        self.assertEqual(f["InlineCode"],Path("stock/handler.py").read_text())
+        self.assertEqual(f["InlineCode"],bundled())
         self.assertEqual(t,json.loads(Path("stock/stack.json").read_text()))
         compile(f["InlineCode"],"index.py","exec")
 

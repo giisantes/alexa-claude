@@ -6,6 +6,12 @@ device unlock, Raspberry Pi, Bluetooth relay or desktop microphone is included.
 
 [Open the model-by-model setup guide](Setup.md) for speaker pairing, deployment and first tests.
 
+## Start Claude Code from a speaker
+
+See [Cloud.md](Cloud.md) for the cloud setup, read-only GitHub updates and the optional streaming wake service. The stock skill runs with the phone and laptop off once deployed. Say “Alexa, open Project Jarvis”, then “work on demo to add a regression test”. Check the read-back and say “confirm work”. Ask “progress on demo” for a matching draft PR.
+
+Jarvis and Claude are permanent names inside the skill. “Add name Nova” enables “hey Nova” while the skill is open. Only a compatible streaming satellite with the experimental bridge can use those names before a session. No stock Echo wake word is replaced.
+
 ## Test before deploying
 
 Run `python3 -B -m stock.preview` for a local typed walkthrough. Try “open project jarvis”, “what is a stack” and “give me an example”. Replies show how the request is routed. This preview has no network or account dependencies.
@@ -19,7 +25,7 @@ For the stock skill, [Setup.md](Setup.md) includes an AWS CloudFormation option 
 | Standard UK Echo Dot 3, 4 or 5 | Private custom skill. Alexa handles speech, Claude handles questions. Works without a PC once hosted. | “Alexa, open Project Jarvis” then “Question, why is the sky blue?” |
 | Dot already functioning as a Home Assistant Assist satellite | Local speech pipeline with optional Claude, individual room controls and focus timers. Requires a running Home Assistant host. | Your configured wake phrase, then “Ask Claude why the sky is blue” |
 
-For the closest experience to a direct replacement, use the satellite route **only if the device already supports it**. The package does not install software on the Dot. Stock Alexa cannot use “Jarvis” as a custom wake word. A satellite needs a separate compatible wake model for “Hey Jarvis”. Exact “Jarvis” detection is unverified.
+For the closest experience to a direct replacement, use the satellite route **only if the device already supports it**. The package does not install software on the Dot. Stock Alexa cannot use “Jarvis” as a custom wake word. The optional streaming detector accepts “Jarvis” and “Claude” by default. Physical recognition is unverified.
 
 ### Hardware evidence, checked 23 December 2026
 
@@ -34,7 +40,7 @@ These are configuration profiles. Only the hardware label differs because the AP
 ## A · Unmodified Echo
 
 1. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask) create a private Custom skill in English (UK). Choose your own backend. Import stock/en-GB.json in the interaction model JSON editor. Save and build. Copy the skill ID.
-2. Create an AWS Lambda function in Europe (Ireland), eu-west-1, using Python 3.12, default architecture and a basic execution role. Upload stock/lambda.zip. The handler must be handler.lambda_handler. Set the Lambda timeout to 8 seconds. No function URL or public endpoint is required.
+2. Create an AWS Lambda function in Europe (Ireland), eu-west-1, using Python 3.12, default architecture and a basic execution role. For persistent aliases and cloud work use the template in Cloud.md instead. Upload stock/lambda.zip. The handler must be handler.lambda_handler. Set the Lambda timeout to 8 seconds. No function URL or public endpoint is required.
 3. Add the Alexa Skills Kit trigger, enable skill ID verification and supply the exact skill ID. Set Lambda environment variables SKILL_ID and ANTHROPIC_API_KEY. CLAUDE_MODEL is optional and defaults to claude-haiku-4-5. Do not put keys in the ZIP, interaction model or test events. Restrict access to the Lambda configuration. Use a separate key and spending limits.
 4. Copy the Lambda ARN into the skill's AWS Lambda endpoint for the default and European region if shown. Save. Enable development testing. Use the UK simulator before trying a Dot registered to the same developer account in the same locale. Keep the skill unpublished.
 5. First test “Alexa, open Project Jarvis”, “help” and “stop”. These require no Claude request. Reopen it and try the following in quick succession. Each new request needs one of the supported phrases.

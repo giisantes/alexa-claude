@@ -18,7 +18,8 @@ def main():
     subprocess.run([*python, "unittest", "-v"],check=True)
     browser = subprocess.run(["node","tests/page.js"],stdout=subprocess.PIPE,check=True)
     subprocess.run([*python,"tests.compare"],input=browser.stdout,check=True)
-    handler = Path("stock/handler.py").read_bytes()
+    from stock.stack import bundled
+    handler = bundled().encode()
     with ZipFile("stock/lambda.zip") as z:
         assert z.namelist()==["handler.py"] and z.read("handler.py")==handler
     stack = json.loads(Path("stock/stack.json").read_text())

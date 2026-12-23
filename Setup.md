@@ -2,6 +2,10 @@
 
 For a standard Dot, deploy once, then follow the matching generation below. No USB cable, replacement board or firmware change is required for the skill. It still uses Alexa.
 
+## Use Claude Code and voice names
+
+Follow [Cloud.md](Cloud.md) for project access, the device-code step and the optional streaming wake detector. Use the template for persistent names and project dispatch. Stock Echo invocation still requires the Amazon wake word. The template creates a voice desk table even with ProjectMemory off. Leave DeskConfig at its default until your speaker is identified.
+
 ## Try the voice commands without an Echo
 
 From the extracted folder run `python3 -B -m stock.preview`. Type one line at a time.

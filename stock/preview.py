@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 from stock.handler import handle
+from stock.desk import VoiceDesk,SessionStore,device_code
 
 
 def phrases():
@@ -39,6 +40,18 @@ def simulate(lines):
     def mock(messages, mode):
         return f"Preview [{mode}, {len(messages)//2} prior turns]. Claude would receive: " + messages[-1]["content"]
 
+    def transport(host,path,token="",payload=None):
+        if payload:
+            return {"type":"routine_fire","claude_code_session_id":"session_preview"}
+        if "/pulls?" in path:
+            return []
+        return [{"commit":{"message":"Simulated test improvements","committer":{"date":"2026-12-23"}}}]
+
+    store=SessionStore()
+    def factory(code):
+        return VoiceDesk(store,code,{"devices":[device_code("demo")],"projects":{
+            "demo":{"repo":"example/demo","routine_id":"trig_demo","routine_token":"dummy"}}},transport)
+
     for line in lines:
         text = " ".join(line.strip().split())
         if not text:
@@ -48,8 +61,8 @@ def simulate(lines):
         if text.lower() == "open project jarvis":
             req = {"type": "LaunchRequest"}
         event = {"request": req, "session": {"application": app,"attributes":state,"user":{"userId":"demo"}},
-                 "context":{"System":{"application":app}}}
-        response = handle(event, skill, mock, storage)
+                 "context":{"System":{"application":app,"device":{"deviceId":"demo"}}}}
+        response = handle(event, skill, mock, storage,factory)
         state = response["sessionAttributes"]
         yield response["response"]["outputSpeech"]["text"]
 

@@ -21,6 +21,25 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <header><div><small>JARVIS &nbsp; / &nbsp; ORIGINAL ECHO HARDWARE</small>
 <h1>Set up your Dot</h1></div><div class="ring"></div></header>
 <p>Choose a route. Both use the Dot’s own microphones and speaker. This page runs offline and never asks for credentials.</p>
+<section>
+<small>CLAUDE CODE &nbsp; / &nbsp; CLOUD</small>
+<h2>Work on a project by voice</h2>
+<p>A stock Echo needs the Amazon wake word first. Open Project Jarvis, then say “add name Nova” or “hey Nova, update on demo”. A compatible streaming satellite can listen directly for Jarvis, Claude or a saved name with the optional local bridge.</p>
+<details><summary>Build a project configuration</summary>
+<p>Generate a starter file for one project. This form accepts identifiers only. Add credentials privately in AWS or your bridge configuration after download. Read Cloud.md before enabling work.</p>
+<form id="cloudForm">
+<label>Spoken project name<input id="spoken" required placeholder="demo" maxlength="62"></label>
+<label>GitHub repository<input id="repository" required placeholder="owner/repository" maxlength="150"></label>
+<label>Skill device code or Assist satellite ID<input id="speaker" required placeholder="assist_satellite.study" maxlength="110"></label>
+<label>Claude Code routine ID · optional<input id="routine" placeholder="trig_…" maxlength="125"></label>
+<button>Download starter JSON</button><output id="cloudStatus" aria-live="polite"></output>
+</form></details>
+<details><summary>Try these commands</summary>
+<ol><li>“List names” and “add name Nova”. For a stock skill, use “hey Nova” followed by the command while the skill is open.</li>
+<li>“Update on demo” reads a commit. “Work on demo to improve the tests” reads back a proposed task.</li>
+<li>“Confirm work” submits once, or “cancel task” discards the proposal.</li>
+<li>“Progress on demo” looks for a matching pull request. No match means the run status is unknown.</li></ol>
+</details></section>
 <section><small>DEVICE CHECKLIST</small><h2>Choose your Echo Dot</h2><p>On standard Dots, deploy the skill once per developer account. Expand your model for the speaker steps.</p><details><summary>1 · Deploy the UK skill once</summary><ol><li>Extract the whole ZIP first. Create a Custom skill in the Alexa developer console, choose English (UK) and your own backend. In the interaction model JSON editor import stock/en-GB.json, save and build. Copy the skill ID.</li><li>In AWS Lambda choose Europe (Ireland), create a Python 3.12 function and upload stock/lambda.zip. Set the handler to handler.lambda_handler and the timeout to 8 seconds. Add the Alexa Skills Kit trigger with skill ID verification enabled for your skill ID.</li><li>Set SKILL_ID and ANTHROPIC_API_KEY in the Lambda environment settings. Use an Anthropic API key with credit. Keep it out of the setup page and model file. Copy the function ARN to the skill’s Lambda endpoint, including the European field if displayed. Save.</li><li>In the Alexa console select Test → Development and English (UK). Try “open project jarvis”, “help”, then “stop” in the simulator. Keep the skill unpublished. Use this same deployment for all three Dots on the account. Amazon processes speech and Claude requests can incur charges.</li></ol></details><details><summary>Echo Dot 3 · D9N29T</summary><ol><li>Fabric-covered puck with a light ring along the top edge. Model codes apply to the satellite route only.</li><li>If this Dot already answers Alexa, skip Wi-Fi setup. Otherwise plug it in, open the Alexa app and select Devices → + → Add Device → Amazon Echo → Echo Dot (or the grouped Echo option). Follow the prompts. If asked for setup mode, hold the button marked with a dot until the light turns orange, then release. Do not factory reset a working Dot.</li><li>In the Alexa app, select this Dot under Devices. Open its settings and confirm English (United Kingdom). The Amazon account that registered it must match the developer account for this private test. Give each Dot a distinct room name.</li><li>Complete the one-time deployment below. Test one Dot at a time with its microphone unmuted. If another Dot answers, mute the others temporarily.</li><li>Say “Alexa, open Project Jarvis”, then “help”. Hearing the skill instructions verifies the skill connection without calling Claude. Replace “Alexa” with your configured Amazon wake word if different.</li><li>Say “question why does ice float”, then “repeat”. Expect a relevant reply and a replay. Say “stop” to close. This test sends a question to Claude. If the skill has closed, reopen it first.</li><li>Existing Assist satellite only. A working satellite has been reported for D9N29T. The C78MP8 and 36EBT3 clock variants are outside this profile. Use the stock route for those variants. In the Dot 3 row use your actual entity, for example assist_satellite.study.</li></ol></details><details><summary>Echo Dot 4 · B7W64E</summary><ol><li>Fabric sphere with a light ring at the base. Check the label because the Dot 5 looks similar. The larger Echo 4 is a different device. Model codes apply to the satellite route only.</li><li>If this Dot already answers Alexa, skip Wi-Fi setup. Otherwise plug it in, open the Alexa app and select Devices → + → Add Device → Amazon Echo → Echo Dot (or the grouped Echo option). Follow the prompts. If asked for setup mode, hold the button marked with a dot until the light turns orange, then release. Do not factory reset a working Dot.</li><li>In the Alexa app, select this Dot under Devices. Open its settings and confirm English (United Kingdom). The Amazon account that registered it must match the developer account for this private test. Give each Dot a distinct room name.</li><li>Complete the one-time deployment below. Test one Dot at a time with its microphone unmuted. If another Dot answers, mute the others temporarily.</li><li>Say “Alexa, open Project Jarvis”, then “help”. Hearing the skill instructions verifies the skill connection without calling Claude. Replace “Alexa” with your configured Amazon wake word if different.</li><li>Say “question why does bread rise”, then “repeat”. Expect a relevant reply and a replay. Say “stop” to close. This test sends a question to Claude. If the skill has closed, reopen it first.</li><li>Existing Assist satellite only. Experimental. The community reports a connection to Home Assistant, but voice operation is unconfirmed for this profile. Verify both microphone input and a spoken response before continuing. In the Dot 4 row use your actual entity, for example assist_satellite.kitchen.</li></ol></details><details><summary>Echo Dot 5 · C2N6L4</summary><ol><li>Fabric sphere with a light ring at the base. Confirm the model on the underside. Do not assume a clock variant has the same model. Model codes apply to the satellite route only.</li><li>If this Dot already answers Alexa, skip Wi-Fi setup. Otherwise plug it in, open the Alexa app and select Devices → + → Add Device → Amazon Echo → Echo Dot (or the grouped Echo option). Follow the prompts. If asked for setup mode, hold the button marked with a dot until the light turns orange, then release. Do not factory reset a working Dot.</li><li>In the Alexa app, select this Dot under Devices. Open its settings and confirm English (United Kingdom). The Amazon account that registered it must match the developer account for this private test. Give each Dot a distinct room name.</li><li>Complete the one-time deployment below. Test one Dot at a time with its microphone unmuted. If another Dot answers, mute the others temporarily.</li><li>Say “Alexa, open Project Jarvis”, then “help”. Hearing the skill instructions verifies the skill connection without calling Claude. Replace “Alexa” with your configured Amazon wake word if different.</li><li>Say “question why is the sky blue”, then “repeat”. Expect a relevant reply and a replay. Say “stop” to close. This test sends a question to Claude. If the skill has closed, reopen it first.</li><li>Existing Assist satellite only. Experimental. Individual successes do not establish support for every unit. Confirm that a spoken command reaches Assist and that the answer plays on this Dot. In the Dot 5 row use your actual entity, for example assist_satellite.bedroom.</li></ol></details><details><summary>Already running Assist on the Dot?</summary><ol><li>Use only if this Dot is already a working Home Assistant Assist satellite. A stock Echo listed as a media player cannot use this route. The package does not convert or flash the device.</li><li>Paste satellite/check.jinja into Home Assistant → Developer tools → Template. Copy the actual assist_satellite entity for this Dot. Verify a local spoken time query and a test announcement using assist_satellite.announce. Stop if either fails.</li><li>Follow README section B for the local pipeline and dedicated Claude agent. In Start.html choose Home Assistant satellite and enter the actual entity IDs. Generate one combined package for all your rooms. Validate the Home Assistant configuration before restarting.</li><li>Say “system check” using the configured wake phrase. Expect the correct generation and Claude access off. Enable Allow Claude for this room only. Try “ask Claude why snow is white”. Confirm other rooms remain off. “Hey Jarvis” requires an independently configured wake model.</li></ol></details></section><nav><button aria-pressed="true" id="stock">Standard Echo</button><button id="assist" aria-pressed="false">Home Assistant satellite</button></nav>
 <section id="normal">
 <details><summary>New · Deploy with an AWS template</summary>
@@ -87,7 +106,31 @@ function createPackage(devices,agent){
  out.automation.push(router);
  return out;
 }
+function projectConfig(spoken,repo,speaker,routine){
+ if(!/^[a-z]{2,20}( [a-z]{2,20}){0,2}$/.test(spoken)||(" "+spoken+" ").includes(" to "))throw Error("Use one to three short words without the word to.");
+ if(!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_][A-Za-z0-9_.-]*$/.test(repo))throw Error("Enter owner/repository, without a URL.");
+ const local=/^assist_satellite\.[a-z0-9_]+$/.test(speaker);
+ if(!local&&!/^[a-f0-9]{24}$/.test(speaker))throw Error("Use the code from Show device code or an Assist satellite ID.");
+ const project={repo};
+ if(routine){
+   if(!/^trig_[a-zA-Z0-9_-]{4,120}$/.test(routine))throw Error("Enter a routine ID beginning trig_. Never enter a token.");
+   project.routine_id=routine;
+   project.routine_token="";
+ }
+ return {...(local?{rooms:[speaker]}:{}),devices:[speaker],projects:{[spoken]:project}};
+}
 const el=id=>document.getElementById(id);
+el("cloudForm").onsubmit=e=>{
+ e.preventDefault();
+ try{
+  const cfg=projectConfig(el("spoken").value.trim().toLowerCase(),el("repository").value.trim(),el("speaker").value.trim(),el("routine").value.trim());
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"}));
+  link.download="jarvis-starter.json";
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+  el("cloudStatus").textContent="Starter generated. Projects remain read-only until a routine token is added privately.";
+ }catch(error){el("cloudStatus").textContent=error.message;}
+};
 for(const id of ["stock","assist"])el(id).onclick=()=>{
  el("normal").hidden=id!=="stock";el("sat").hidden=id!=="assist";
  for(const key of ["stock","assist"])el(key).setAttribute("aria-pressed",String(key===id));

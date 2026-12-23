@@ -1,0 +1,166 @@
+{
+  "rest_command": {
+    "jarvis_voice_desk": {
+      "url": "http://127.0.0.1:10421/command",
+      "method": "post",
+      "content_type": "application/json",
+      "timeout": 8,
+      "payload": "{{ dict(room=room, phrase=phrase) | to_json }}"
+    }
+  },
+  "automation": [
+    {
+      "id": "jarvis_voice_desk",
+      "alias": "Jarvis / Names and project commands",
+      "mode": "parallel",
+      "max": 4,
+      "triggers": [
+        {
+          "trigger": "conversation",
+          "id": "add",
+          "command": [
+            "add name {value}",
+            "add wake word {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "remove",
+          "command": [
+            "remove name {value}",
+            "remove wake word {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "names",
+          "command": [
+            "list names",
+            "list wake names"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "update",
+          "command": [
+            "update on {value}",
+            "get an update on {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "progress",
+          "command": [
+            "progress on {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "projects",
+          "command": [
+            "list projects"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "work",
+          "command": [
+            "work on {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "confirm",
+          "command": [
+            "confirm work"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "cancel",
+          "command": [
+            "cancel task"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "variables": {
+            "prefixes": {
+              "add": "add name ",
+              "remove": "remove name ",
+              "names": "list names",
+              "update": "update on ",
+              "progress": "progress on ",
+              "projects": "list projects",
+              "work": "work on ",
+              "confirm": "confirm work",
+              "cancel": "cancel task"
+            },
+            "source": "{{ trigger.satellite_id | default('',true) }}"
+          }
+        },
+        {
+          "if": [
+            {
+              "condition": "template",
+              "value_template": "{{ not source }}"
+            }
+          ],
+          "then": [
+            {
+              "set_conversation_response": "No satellite identified."
+            },
+            {
+              "stop": "No further processing"
+            }
+          ]
+        },
+        {
+          "if": [
+            {
+              "condition": "template",
+              "value_template": "{{ trigger.id in ['work','confirm','progress','update','projects'] and not is_state('input_boolean.jarvis_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}"
+            }
+          ],
+          "then": [
+            {
+              "set_conversation_response": "Cloud access is off for this Dot."
+            },
+            {
+              "stop": "No further processing"
+            }
+          ]
+        },
+        {
+          "action": "rest_command.jarvis_voice_desk",
+          "continue_on_error": true,
+          "data": {
+            "room": "{{ source }}",
+            "phrase": "{{ prefixes[trigger.id] ~ (trigger.slots | default({})).get('value','') }}"
+          },
+          "response_variable": "desk"
+        },
+        {
+          "if": [
+            {
+              "condition": "template",
+              "value_template": "{{ desk is not defined or desk.status != 200 or desk.content is not mapping or not desk.content.answer | default('') }}"
+            }
+          ],
+          "then": [
+            {
+              "set_conversation_response": "Voice service unavailable. Check Claude Code before repeating work."
+            },
+            {
+              "stop": "No further processing"
+            }
+          ]
+        },
+        {
+          "set_conversation_response": "{{ desk.content.answer }}"
+        }
+      ]
+    }
+  ]
+}

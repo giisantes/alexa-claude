@@ -1,5 +1,6 @@
 """Generate the uploadable AWS SAM template from the same code as lambda.zip."""
 import json
+from copy import deepcopy
 from pathlib import Path
 
 ROOT = Path(__file__).parent
@@ -7,6 +8,13 @@ ROOT = Path(__file__).parent
 
 def ref(name):
     return {"Ref": name}
+
+
+def bundled():
+    source = (ROOT / "handler.py").read_text()
+    line = "from stock.desk import VoiceDesk, DdbStore, SessionStore, device_code"
+    assert source.count(line)==1
+    return source.replace(line,(ROOT/"desk.py").read_text())
 
 
 def template():
@@ -19,10 +27,18 @@ def template():
         "PolicyDocument": {"Version": "2012-10-17", "Statement": [{
             "Effect": "Allow", "Action": ["dynamodb:GetItem","dynamodb:PutItem","dynamodb:DeleteItem"],
             "Resource": {"Fn::GetAtt": ["Projects","Arn"]}}]}}}
+    desk = deepcopy(table)
+    del desk["Condition"]
+    desk["Properties"]["TimeToLiveSpecification"]={"AttributeName":"expires","Enabled":True}
+    desk_access=deepcopy(access)
+    del desk_access["Condition"]
+    desk_access["Properties"]["PolicyName"]="JarvisDesk"
+    desk_access["Properties"]["PolicyDocument"]["Statement"][0]["Resource"]={"Fn::GetAtt":["Desk","Arn"]}
     function = {"Type": "AWS::Serverless::Function", "Properties": {
         "Runtime": "python3.12", "Handler": "index.lambda_handler", "Timeout": 8, "MemorySize": 256,
-        "InlineCode": (ROOT / "handler.py").read_text(),
+        "InlineCode": bundled(),
         "Environment": {"Variables": {
+            "DESK_TABLE":ref("Desk"), "DESK_CONFIG":ref("DeskConfig"),
             "SKILL_ID": ref("SkillId"), "ANTHROPIC_API_KEY": ref("ApiKey"),
             "PROJECT_TABLE": {"Fn::If": ["Remember", ref("Projects"), ""]}}},
         "Events": {"Voice": {"Type": "AlexaSkill", "Properties": {"SkillId": ref("SkillId")}}}}}
@@ -31,9 +47,10 @@ def template():
             "Parameters": {
                 "SkillId": {"Type": "String","AllowedPattern": "amzn1[.]ask[.]skill[.][a-zA-Z0-9-]+"},
                 "ApiKey": {"Type": "String","NoEcho": True,"MinLength": 12},
+                "DeskConfig":{"Type":"String","NoEcho":True,"Default":"{}","MaxLength":2700},
                 "ProjectMemory": {"Type": "String","Default": "off","AllowedValues": ["off","on"]}},
             "Conditions": {"Remember": {"Fn::Equals": [ref("ProjectMemory"),"on"]}},
-            "Resources": {"Projects": table, "MemoryAccess": access, "Jarvis": function},
+            "Resources": {"Desk": desk,"DeskAccess":desk_access,"Projects": table, "MemoryAccess": access, "Jarvis": function},
             "Outputs": {"Endpoint": {"Value": {"Fn::GetAtt": ["Jarvis","Arn"]}}}}
 
 

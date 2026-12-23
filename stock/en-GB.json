@@ -234,6 +234,136 @@
             "read my project",
             "recall my project"
           ]
+        },
+        {
+          "name": "NamesIntent",
+          "samples": [
+            "list names",
+            "list wake names"
+          ]
+        },
+        {
+          "name": "AddNameIntent",
+          "samples": [
+            "add name {query}",
+            "add wake word {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "RemoveNameIntent",
+          "samples": [
+            "remove name {query}",
+            "remove wake word {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "UpdateIntent",
+          "samples": [
+            "update on {query}",
+            "get an update on {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ProgressIntent",
+          "samples": [
+            "progress on {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "WorkIntent",
+          "samples": [
+            "work on {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ConfirmIntent",
+          "samples": [
+            "confirm work"
+          ]
+        },
+        {
+          "name": "CancelTaskIntent",
+          "samples": [
+            "cancel task"
+          ]
+        },
+        {
+          "name": "ProjectsIntent",
+          "samples": [
+            "list projects"
+          ]
+        },
+        {
+          "name": "JarvisIntent",
+          "samples": [
+            "jarvis {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "ClaudeIntent",
+          "samples": [
+            "claude {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "HeyIntent",
+          "samples": [
+            "hey {query}"
+          ],
+          "slots": [
+            {
+              "name": "query",
+              "type": "AMAZON.SearchQuery"
+            }
+          ]
+        },
+        {
+          "name": "DeviceCodeIntent",
+          "samples": [
+            "show device code"
+          ]
         }
       ],
       "types": []
