@@ -1,4 +1,4 @@
-# Project Jarvis · Echo Dot 3, 4 and 5
+# Project for Echo Dot 3, 4 and 5
 
 Open **Start.html** locally. No installation or account is needed to use the configurator.
 This project contains two integrations, with no replacement electronics. No firmware image,
