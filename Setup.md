@@ -1,5 +1,7 @@
 # Set up Project Jarvis on your Echo Dot
 
+[Try a name and question in one sentence](Wake.md) on an existing streaming satellite. This experimental mode uses paired wake detection and speech recognition on the Assist host. The stock skill still requires Amazon’s wake word.
+
 For a standard Dot, deploy once, then follow the matching generation below. No USB cable, replacement board or firmware change is required for the skill. It still uses Alexa.
 
 ## Alexa voice with Claude answers on a standard Dot

@@ -75,6 +75,11 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <label>Calendar<input id="calC2N6L4" placeholder="calendar.study"></label>
 <label>Music player<input id="musicC2N6L4" placeholder="media_player.study"></label>
 </details>
+<details><summary>Experimental · Say a name and question together</summary>
+<p>For satellites that already stream microphone audio before a wake word. Fill in the satellite IDs above, then generate a separate bridge configuration. This cannot change a stock Dot. Project access stays off in this starter file.</p>
+<button type="button" id="paired">Download paired wake settings</button>
+<output id="pairStatus" aria-live="polite"></output>
+<p>Use each listed loopback port for both wake detection and speech recognition in that room’s Assist pipeline. Read Wake.md before enabling.</p></details>
 <button id="save">Download jarvis.yaml</button><output id="status" aria-live="polite"></output>
 </form>
 <p>Use the built-in Home Assistant conversation agent for this pipeline. After installation say “system check”. Claude access starts off for each room.</p>
@@ -119,7 +124,29 @@ function projectConfig(spoken,repo,speaker,routine){
  }
  return {...(local?{rooms:[speaker]}:{}),devices:[speaker],projects:{[spoken]:project}};
 }
+function wakeSettings(rows){
+ const ports={D9N29T:10430,B7W64E:10431,C2N6L4:10432};
+ const rooms=[],continuous=[];
+ for(const [model,room] of rows){
+   if(!room)continue;
+   if(!Object.hasOwn(ports,model)||!/^assist_satellite\.[a-z0-9_]{1,93}$/.test(room)
+      ||rooms.includes(room)||continuous.some(item=>item.model===model))throw Error("Use a unique supported satellite for each row.");
+   rooms.push(room);
+   continuous.push({room,model,port:ports[model]});
+ }
+ if(!rooms.length)throw Error("Enter at least one satellite ID above.");
+ return {rooms,continuous,devices:[],projects:{}};
+}
 const el=id=>document.getElementById(id);
+el("paired").onclick=()=>{
+ try{
+   const settings=wakeSettings([...document.querySelectorAll("[data-model]")].map(x=>[x.dataset.model,x.value.trim()]));
+   const link=document.createElement("a");
+   link.href=URL.createObjectURL(new Blob([JSON.stringify(settings,null,2)],{type:"application/json"}));
+   link.download="jarvis-wake.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+   el("pairStatus").textContent=settings.continuous.map(x=>x.room+" → "+x.port).join(" · ");
+ }catch(error){el("pairStatus").textContent=error.message;}
+};
 el("cloudForm").onsubmit=e=>{
  e.preventDefault();
  try{

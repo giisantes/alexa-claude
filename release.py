@@ -4,13 +4,13 @@ import runpy
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 from stock.stack import generate, bundled
 
-SOURCES = """README.md Setup.md Cloud.md Start.html release.py verify.py
+SOURCES = """README.md Wake.md Setup.md Cloud.md Start.html release.py verify.py
 stock/__init__.py stock/en-GB.json stock/handler.py stock/desk.py stock/lambda.zip
 stock/stack.py stock/stack.json stock/preview.py
 satellite/__init__.py satellite/check.jinja satellite/build.py satellite/page.py
 satellite/setup.template.html satellite/voice.txt tests/__init__.py tests/test_project.py
 tests/page.js tests/compare.py tests/test_voice.py tests/test_render.py tests/test_desk.py tests/test_claude_responses.py
-satellite/bridge.py satellite/commands.py satellite/commands.yaml""".split()
+satellite/bridge.py satellite/continuous.py satellite/check_wake.py tests/test_continuous.py satellite/commands.py satellite/commands.yaml""".split()
 
 
 def archive(target, entries):

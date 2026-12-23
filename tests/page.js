@@ -16,8 +16,16 @@ assert.throws(()=>make([],agent));
 assert.throws(()=>make([devices[0],devices[0]],agent));
 assert.throws(()=>make(devices,"conversation.home_assistant"));
 assert.throws(()=>make([["D9N29T","assist_satellite.wrong!"]],agent));
+const wake=vm.runInNewContext(code+"\nwakeSettings");
+assert.throws(()=>wake([]));
+assert.throws(()=>wake([devices[0],devices[0]]));
+assert.throws(()=>wake([["X","assist_satellite.study"]]));
 for(let subset=1;subset<8;subset++){
  const selected=devices.filter((_,idx)=>subset & (1<<idx));
+ const paired=wake(selected);
+ assert.equal(paired.devices.length,0);
+ assert.equal(paired.continuous.length,selected.length);
+ for(const row of paired.continuous)assert.equal(row.port,10430+devices.findIndex(([m])=>m===row.model));
  const config=make(selected,agent);
  console.log(JSON.stringify([selected,config]));
 }

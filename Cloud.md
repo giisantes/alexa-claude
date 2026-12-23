@@ -1,5 +1,7 @@
 # Run project tasks from an Echo
 
+[Try a name and question in one sentence](Wake.md) on an existing streaming satellite. This experimental mode uses paired wake detection and speech recognition on the Assist host. The stock skill still requires Amazon’s wake word.
+
 ## Choose the experience
 
 | | Stock Echo Dot 3, 4 or 5 | Existing Assist satellite with streaming wake detection |

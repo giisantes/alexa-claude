@@ -1,6 +1,6 @@
 """Optional loopback Wyoming wake service and Assist command endpoint."""
 import argparse
-from contextlib import closing
+from contextlib import closing, ExitStack
 import json
 import os
 import socketserver
@@ -163,10 +163,12 @@ def main():
         answer=desk.run(phrase)
         return {"answer":answer,"briefing":desk.briefing}
 
-    with WakeServer(("127.0.0.1",10420),Wake) as wake, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:
+    from satellite.continuous import start
+    with ExitStack() as stack, WakeServer(("127.0.0.1",10420),Wake) as wake, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:
         wake.engine=lambda:KaldiRecognizer(model,16000)
         wake.names=lambda:list(DEFAULT_NAMES)+store.get("aliases",[])
         http.dispatch=dispatch
+        start(stack,config,wake.engine,wake.names,WakeServer,read_event,frame)
         threading.Thread(target=http.serve_forever,daemon=True).start()
         print("Wake and command services ready on loopback.",flush=True)
         try:

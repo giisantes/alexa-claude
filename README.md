@@ -1,5 +1,7 @@
 # Project for Echo Dot 3, 4 and 5
 
+[Try a name and question in one sentence](Wake.md) on an existing streaming satellite. This experimental mode uses paired wake detection and speech recognition on the Assist host. The stock skill still requires Amazon’s wake word.
+
 **Claude writes the answer. Alexa speaks it.** The same private English (UK) skill targets Echo Dot generations 3, 4 and 5. A standard Dot uses its existing Amazon wake word. After opening the skill, say “Claude, explain the difference between a branch and a fork” or “Jarvis, how can I test that?”. The skill sends the recognised question to Anthropic and returns Claude’s text for Alexa to read. If Claude is unavailable, the skill reports the error.
 
 | What to say inside Project Jarvis | What happens |
