@@ -1,0 +1,143 @@
+"""Private UK Alexa skill. Deploy this file alone as handler.lambda_handler."""
+import concurrent.futures as futures
+import http.client
+import json
+import os
+import re
+import time
+
+HELP = ("Say question followed by anything, or say quiz me on a topic. "
+        "Say repeat, shorter, clear history, or stop.")
+MODES = {
+    "chat": "Lead with a direct answer, then one useful detail.",
+    "quiz": "Tutor the listener. Ask one short question at a time. Wait before revealing the answer. "
+            "Give brief feedback on each answer, then ask one new question.",
+    "build": "Suggest one achievable software project, its most interesting feature "
+             "and a tiny first experiment. Help refine it on later turns."
+}
+SYSTEM = ("You are Jarvis, a British English voice assistant. Use at most 45 spoken words. "
+          "No headings, markdown, URLs, code blocks or stage directions. "
+          "You cannot control equipment, run commands or retrieve live data. ")
+POOL = futures.ThreadPoolExecutor(max_workers=2)
+
+
+def reply(text, state=None, end=False):
+    response = {"outputSpeech": {"type": "PlainText", "text": text}, "shouldEndSession": end}
+    if not end:
+        response["reprompt"] = {"outputSpeech": {"type": "PlainText",
+                                 "text": "Say question, followed by your question, or say stop."}}
+    return {"version": "1.0", "sessionAttributes": {} if end else state or {}, "response": response}
+
+
+def speakable(value):
+    text = re.sub(r'https?://\S+|[`*_#]', '', value)
+    text = ' '.join(''.join(c if c.isprintable() else ' ' for c in text).split())
+    if len(text) > 480:
+        text = text[:477].rsplit(' ', 1)[0] + '…'
+    if not text:
+        raise ValueError("empty")
+    return text
+
+
+def claude(messages, mode, timeout):
+    conn = http.client.HTTPSConnection("api.anthropic.com", timeout=timeout)
+    try:
+        payload = {"model": os.environ.get("CLAUDE_MODEL", "claude-haiku-4-5"),
+                   "max_tokens": 160, "messages": messages, "system": SYSTEM + MODES[mode]}
+        conn.request("POST", "/v1/messages", json.dumps(payload), {
+            "x-api-key": os.environ["ANTHROPIC_API_KEY"],
+            "anthropic-version": "2023-06-01", "content-type": "application/json"})
+        response = conn.getresponse()
+        if response.status != 200:
+            raise RuntimeError("service unavailable")
+        result = json.loads(response.read(65536))
+        return ' '.join(b["text"] for b in result["content"] if b["type"] == "text")
+    finally:
+        conn.close()
+
+
+def trusted(event, skill):
+    session = event.get("session", {})
+    ctx = event.get("context", {}).get("System", {})
+    app = session.get("application", {}).get("applicationId")
+    return bool(skill and app == skill and ctx.get("application", {}).get("applicationId") == skill)
+
+
+def history(attrs):
+    pairs = attrs.get("turns", [])
+    if not isinstance(pairs, list):
+        return []
+    return [pair for pair in pairs[-3:] if isinstance(pair, list) and len(pair) == 2
+            and all(isinstance(t, str) and 0 < len(t) <= 480 for t in pair)]
+
+
+def handle(event, skill, ask):
+    req = event.get("request", {})
+    if req.get("type") == "SessionEndedRequest":
+        return {"version": "1.0", "response": {}}
+    if not trusted(event, skill):
+        return reply("This skill is not configured.", end=True)
+    if req.get("type") == "LaunchRequest":
+        return reply("Jarvis here. Say question, quiz me on, or brainstorm about, followed by a topic.")
+    if req.get("type") != "IntentRequest":
+        return reply("Unsupported request.", end=True)
+    intent = req.get("intent", {})
+    name = intent.get("name")
+    attrs = event["session"].get("attributes") or {}
+    turns = history(attrs)
+    mode = attrs.get("mode", "chat")
+    if mode not in MODES:
+        mode = "chat"
+    state = {"turns": turns, "mode": mode}
+    if name in ("AMAZON.StopIntent", "AMAZON.CancelIntent"):
+        return reply("Goodbye.", end=True)
+    if name == "ClearIntent":
+        return reply("Session memory cleared.")
+    if name == "AMAZON.RepeatIntent":
+        return reply(turns[-1][1] if turns else "Nothing to repeat yet.", state)
+    if name == "ShortIntent":
+        if not turns:
+            return reply("Ask a question first.", state)
+        question = "Summarise your last reply in one short sentence."
+    elif name in ("QuestionIntent", "QuizIntent", "BuildIntent", "AnswerIntent"):
+        question = intent.get("slots", {}).get("query", {}).get("value", "").strip()
+        if not question or len(question) > 320:
+            return reply("Please say question, then a short question.", state)
+        if name in ("BuildIntent", "QuizIntent"):
+            mode = "build" if name == "BuildIntent" else "quiz"
+            turns = []
+        elif name == "QuestionIntent" and mode == "quiz":
+            mode = "chat"
+        elif name == "AnswerIntent" and mode != "quiz":
+            return reply("Start with quiz me on, then a topic.", state)
+    else:
+        return reply(HELP, state)
+    messages = [{"role": role, "content": text} for pair in turns
+                for role, text in zip(("user", "assistant"), pair)]
+    messages.append({"role": "user", "content": question})
+    try:
+        text = speakable(ask(messages, mode))
+    except TimeoutError:
+        return reply("Claude took too long. Please try a shorter question.", state)
+    except (OSError, http.client.HTTPException, RuntimeError, KeyError, TypeError, ValueError):
+        return reply("I couldn't reach Claude. Check the service, API key and credit.", state)
+    pairs = (turns + [[question, text]])[-3:]
+    while pairs and len(json.dumps(pairs)) > 5500:
+        pairs.pop(0)
+    return reply(text, {"mode": mode, "turns": pairs})
+
+
+def lambda_handler(event, context):
+    deadline = time.monotonic() + min(5.8, context.get_remaining_time_in_millis()/1000 - 0.6)
+
+    def ask(messages, mode):
+        left = deadline - time.monotonic()
+        if left <= 0.1:
+            raise TimeoutError
+        job = POOL.submit(claude, messages, mode, left)
+        try:
+            return job.result(timeout=left)
+        finally:
+            job.cancel()
+
+    return handle(event, os.environ.get("SKILL_ID"), ask)

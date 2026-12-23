@@ -1,0 +1,134 @@
+"""Generate a JSON-formatted YAML package for Home Assistant. No network access."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+MODELS = {"D9N29T": 3, "B7W64E": 4, "C2N6L4": 5}
+COMMANDS = {
+    "status": ["system check", "jarvis status"],
+    "clock": ["what time is it", "tell me the time"],
+    "start": ["start focus mode", "start a study session"],
+    "remaining": ["focus status", "how long is left in focus mode"],
+    "cancel": ["cancel focus mode", "end my study session"],
+    "clear": ["clear jarvis history", "forget this conversation"],
+    "question": ["ask claude {query}", "question {query}"],
+    "quiz": ["quiz me on {query}"],
+    "answer": ["my answer is {query}"],
+    "build": ["brainstorm about {query}"],
+    "short": ["make that shorter"]
+}
+
+
+def say(text):
+    return {"set_conversation_response": text}
+
+
+def call(service, target, **data):
+    return {"action": service, "target": {"entity_id": target}, "data": data}
+
+
+def branch(key, steps):
+    return {"conditions": [{"condition": "trigger", "id": key}], "sequence": steps}
+
+
+def guard(condition, response):
+    return {"if": [{"condition": "template", "value_template": condition}],
+            "then": [say(response), {"stop": "No further processing"}]}
+
+
+def build(devices, agent):
+    if not re.fullmatch(r"conversation\.[a-z0-9_]+", agent) or agent == "conversation.home_assistant":
+        raise ValueError("Provide a dedicated Claude conversation entity")
+    if not devices:
+        raise ValueError("Supply at least one satellite")
+    package = {"automation": [], "input_boolean": {}, "input_text": {}, "timer": {}}
+    table = {}
+    for model, entity in devices:
+        if model not in MODELS or not re.fullmatch(r"assist_satellite\.[a-z0-9_]+", entity):
+            raise ValueError("Unknown model or malformed satellite ID")
+        if entity in table:
+            raise ValueError("Duplicate satellite")
+        slug = "jarvis_" + entity.split(".")[1]
+        if len(slug) > 100:
+            raise ValueError("Use a shorter satellite ID")
+        label = f"Dot {MODELS[model]} / {entity.split('.')[1]}"
+        table[entity] = {"slug": slug, "gen": MODELS[model]}
+        package["input_boolean"][slug + "_cloud"] = {"name": label + " / Allow Claude",
+                                                     "initial": False}
+        package["input_text"][slug + "_session"] = {"name": label + " / Conversation ID",
+                                                    "initial": "", "max": 128}
+        package["timer"][slug] = {"name": label + " / Focus", "duration": "00:25:00"}
+        package["automation"].append({
+            "id": slug + "_done", "alias": label + " / Focus complete",
+            "triggers": [{"trigger": "event", "event_type": "timer.finished",
+                          "event_data": {"entity_id": "timer." + slug}}],
+            "actions": [call("assist_satellite.announce", entity,
+                             message="Twenty five minutes done. Take a five minute break.")]})
+        package["automation"].append({
+            "id": slug + "_privacy", "alias": label + " / Reset context",
+            "triggers": [{"trigger": "state", "entity_id": "input_boolean." + slug + "_cloud",
+                          "to": "off"}],
+            "actions": [call("input_text.set_value", "input_text." + slug + "_session", value="")]})
+    # A single sentence trigger per phrase avoids competing automations in multi-room installs.
+    routes = [
+        branch("status", [say("Dot {{ devices[source].gen }} is ready. Claude access is "
+                              "{{ 'on' if is_state(cloud, 'on') else 'off' }}.")]),
+        branch("clock", [say("It is {{ now().strftime('%H:%M') }}.")]),
+        branch("start", [guard("{{ is_state(focus, 'active') }}", "You already have a session running."),
+                         call("timer.start", "{{ focus }}"), say("Twenty five minutes. Let's focus.")]),
+        branch("remaining", [say("{% if is_state(focus, 'active') %}"
+                                 "{{ [1, ((as_timestamp(state_attr(focus, 'finishes_at'), 0) - "
+                                 "as_timestamp(now())) / 60) | round(0, 'ceil') | int] | max }}"
+                                 " minutes left.{% else %}No focus session running.{% endif %}")]),
+        branch("cancel", [call("timer.cancel", "{{ focus }}"), say("Focus mode is off.")]),
+        branch("clear", [call("input_text.set_value", "{{ session }}", value=""),
+                         say("The next question will start a new conversation.")])]
+    prompts = {"question": "", "quiz": "Start a quiz. Ask one question and wait for my answer. Topic: ",
+               "answer": "My quiz answer is: ", "build": "Pitch one useful project and a first step using ",
+               "short": "Summarise the last answer in one sentence."}
+    ask = [
+        guard("{{ not is_state(cloud, 'on') }}", "Claude access is off for this Dot."),
+        guard("{{ trigger.id not in prompts or query | length > 400 or "
+              "(trigger.id != 'short' and not query) }}", "Please try a shorter question."),
+        guard("{{ trigger.id in ['answer','short'] and not prior }}", "Ask a question first."),
+        {"action": "conversation.process", "continue_on_error": True,
+         "data": "{{ dict(agent_id=agent, language='en', text=prompts[trigger.id] ~ query, "
+                 "conversation_id=prior) if prior and trigger.id not in ['quiz','build'] else "
+                 "dict(agent_id=agent, language='en', text=prompts[trigger.id] ~ query) }}",
+         "response_variable": "result"},
+        guard("{{ result is not defined or not result or result.response.response_type == 'error' "
+              "or not result.response.speech.plain.speech | default('') }}",
+              "I couldn't get a reply. Local commands are still available."),
+        guard("{{ not is_state(cloud, 'on') }}", "Claude access is off."),
+        call("input_text.set_value", "{{ session }}", value="{{ result.conversation_id or '' }}"),
+        say("{{ result.response.speech.plain.speech | truncate(650, false, '…') }}")]
+    package["automation"].append({
+        "id": "jarvis_room_router", "alias": "Jarvis / Route spoken commands", "mode": "queued",
+        "max": 5, "triggers": [{"trigger": "conversation", "id": k, "command": v}
+                                for k, v in COMMANDS.items()],
+        "actions": [
+            {"variables": {"devices": table, "agent": agent, "source": "{{ trigger.satellite_id | default('', true) }}"}},
+            guard("{{ source not in devices }}", "This voice device is not set up for Jarvis."),
+            {"variables": {"slug": "{{ devices[source].slug }}", "prompts": prompts,
+                           "query": "{{ (trigger.slots | default({})).get('query', '') | trim }}"}},
+            {"variables": {"focus": "timer.{{ slug }}", "cloud": "input_boolean.{{ slug }}_cloud",
+                           "session": "input_text.{{ slug }}_session"}},
+            {"variables": {"prior": "{{ states(session) if states(session) not in "
+                                    "['unknown','unavailable'] and "
+                                    "as_timestamp(now()) - as_timestamp(states[session].last_changed) < 240 "
+                                    "else '' }}"}},
+            {"choose": routes, "default": ask}]})
+    return package
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--device", action="append", nargs=2, required=True, metavar=("MODEL", "ENTITY"))
+    cli.add_argument("--agent", required=True)
+    cli.add_argument("--output", default="jarvis.yaml")
+    args = cli.parse_args()
+    content = build(args.device, args.agent)
+    with Path(args.output).open("x") as out:
+        json.dump(content, out, indent=2, ensure_ascii=False)
+        out.write("\n")

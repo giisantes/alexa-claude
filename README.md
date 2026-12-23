@@ -1,0 +1,99 @@
+# Project Jarvis · Echo Dot 3, 4 and 5
+
+Open **Start.html** locally. No installation or account is needed to use the configurator.
+This project contains two integrations, with no replacement electronics. No firmware image,
+device unlock, Raspberry Pi, Bluetooth relay or desktop microphone is included.
+
+[Open the model-by-model setup guide](Setup.md) for speaker pairing, deployment and first tests.
+
+## Pick your route
+
+| What you already have | What you get | What you say |
+| --- | --- | --- |
+| Standard UK Echo Dot 3, 4 or 5 | Private custom skill. Alexa handles speech, Claude handles questions. Works without a PC once hosted. | “Alexa, open Project Jarvis” then “Question, why is the sky blue?” |
+| Dot already functioning as a Home Assistant Assist satellite | Local speech pipeline with optional Claude, individual room controls and focus timers. Requires a running Home Assistant host. | Your configured wake phrase, then “Ask Claude why the sky is blue” |
+
+For the closest experience to a direct replacement, use the satellite route **only if the device already supports it**. The package does not install software on the Dot. Stock Alexa cannot use “Jarvis” as a custom wake word. A satellite needs a separate compatible wake model for “Hey Jarvis”. Exact “Jarvis” detection is unverified.
+
+### Hardware evidence, checked 23 December 2026
+
+| Echo Dot | Profile | Community satellite evidence |
+| --- | --- | --- |
+| Third generation | D9N29T | Working report. C78MP8 and clock model 36EBT3 excluded. |
+| Fourth generation | B7W64E | Experimental. One setup reported, voice unverified in the upstream table. |
+| Fifth generation | C2N6L4 | Experimental. Independent reports exist, upstream flags its current route as unverified. |
+
+These are configuration profiles. Only the hardware label differs because the API is shared. They are not three tested firmware builds. Other variants, including the larger Echo 4, have different electronics. Don't buy or open a device based on this table. Evidence comes from the Echo Dot Assist project's device status table and Jason Madigan's December 2026 field report. Nothing here establishes compatibility with a particular firmware version.
+
+## A · Unmodified Echo
+
+1. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask) create a private Custom skill in English (UK). Choose your own backend. Import stock/en-GB.json in the interaction model JSON editor. Save and build. Copy the skill ID.
+2. Create an AWS Lambda function in Europe (Ireland), eu-west-1, using Python 3.12, default architecture and a basic execution role. Upload stock/lambda.zip. The handler must be handler.lambda_handler. Set the Lambda timeout to 8 seconds. No function URL or public endpoint is required.
+3. Add the Alexa Skills Kit trigger, enable skill ID verification and supply the exact skill ID. Set Lambda environment variables SKILL_ID and ANTHROPIC_API_KEY. CLAUDE_MODEL is optional and defaults to claude-haiku-4-5. Do not put keys in the ZIP, interaction model or test events. Restrict access to the Lambda configuration. Use a separate key and spending limits.
+4. Copy the Lambda ARN into the skill's AWS Lambda endpoint for the default and European region if shown. Save. Enable development testing. Use the UK simulator before trying a Dot registered to the same developer account in the same locale. Keep the skill unpublished.
+5. First test “Alexa, open Project Jarvis”, “help” and “stop”. These require no Claude request. Reopen it and try the following in quick succession. Each new request needs one of the supported phrases.
+
+| Say | Expected behaviour |
+| --- | --- |
+| Quiz me on computer networks | One question |
+| My answer is TCP | Feedback and the next question |
+| Brainstorm about C plus plus | New topic and a small first experiment |
+| Question, how could I test that | Follow-up with session context |
+| Shorter | Another Claude request |
+| Repeat | Replay without a Claude request |
+| Clear history | Discard skill session context |
+| Stop | End the skill session |
+
+Amazon processes audio. AWS receives skill requests. Anthropic receives the question and up to three recent pairs. Clearing context does not delete provider records. The handler does not print prompts or keys. The active session is shared by nearby speakers. API and AWS charges can apply. Alexa has a short response window. The handler stops waiting after at most 5.8 seconds. An in-flight request can still incur cost. A timeout or rate limit keeps the previous context. Do not enable retries that could duplicate charges.
+
+If Alexa cannot find the skill, check the marketplace, language, account and development toggle. A configuration error usually means the application ID and SKILL_ID differ. For service errors check Lambda permissions, Anthropic API credit, model and outbound HTTPS. A Claude chat subscription alone does not provide an API key.
+
+## B · Already working Assist satellite
+
+1. Use a running Home Assistant instance, for example on your Arch machine. Under Developer tools → Template, paste satellite/check.jinja. This read-only check lists satellite and conversation entities and the relevant helper states. Do not paste credentials. If no assist_satellite entity is available, stay on route A. A media_player entity alone cannot supply a voice trigger.
+2. Create a dedicated Assist pipeline with **Home Assistant** as the conversation agent. Configure local Whisper speech recognition and Piper speech synthesis through Wyoming. Use an English voice. Select this pipeline on the Dot. Check a local time query before proceeding. Test assist_satellite.announce from Developer tools → Actions with a short message addressed only to this speaker. Focus alerts depend on announcement support.
+3. Add the [Anthropic integration](https://www.home-assistant.io/integrations/anthropic/). Create a dedicated Claude conversation agent, disable home control, tools and web access, and paste satellite/voice.txt as instructions. Keep the pipeline's default agent set to Home Assistant so unmatched speech is not automatically forwarded to Claude. Check other automations and exposed entities separately.
+4. Generate one combined jarvis.yaml using Start.html. For more than one Dot of a generation use the CLI and repeat --device for every room. Substitute the real entity IDs. Python 3.10+ requires no extra libraries.
+
+~~~sh
+python3 satellite/build.py --agent conversation.claude \
+  --device D9N29T assist_satellite.study \
+  --device B7W64E assist_satellite.kitchen \
+  --device C2N6L4 assist_satellite.bedroom
+~~~
+
+5. Back up your configuration. If you use Home Assistant named packages, place jarvis.yaml in the packages directory. Otherwise merge the following into configuration.yaml, preserving existing homeassistant settings. The generator writes JSON, a YAML-compatible format. Avoid duplicate package entries. Check configuration before restarting.
+
+~~~yaml
+homeassistant:
+  packages: !include_dir_named packages
+~~~
+
+6. On each speaker try “system check”, “start focus mode”, “focus status” and “cancel focus mode”. A full session lasts 25 minutes. Timers are independent, and a restart can interrupt them. A rejected source means the reported trigger.satellite_id is missing or different. Inspect the automation trace locally. The text chat interface may lack a satellite ID.
+7. With access off, “ask Claude what is recursion” should receive a local refusal. Switch on **Allow Claude** in the desired room's input_boolean helper from the Home Assistant UI. Keep these switches unexposed to voice assistants. Try “quiz me on binary trees”, “my answer is two”, “make that shorter”, “brainstorm about robotics” or “question what is a pointer”. Use the wake word before each command. Recheck isolation with another room still switched off.
+8. “Clear Jarvis history” drops the current conversation ID. Switching off also clears the ID. Access starts off after restart. Context reuse is limited to about four minutes from a changed ID. Queries are queued across rooms. A slow Claude request can delay another command. A request already sent cannot be recalled. Local traces, recorder history and provider logs may retain data. Use synthetic examples for tests.
+
+Sentence triggers apply across the Home Assistant instance and can shadow existing commands even on unregistered devices. Check for conflicts, particularly the time query, before enabling the package. To remove it, remove only the generated package, validate configuration and restart. Revoke dedicated keys and remove unused cloud resources when finished.
+
+## Offline verification and maintenance
+
+Run from the extracted jarvis-v2 directory. Tests use fake credentials, simulated Alexa requests, mock Anthropic responses and generated configuration. They never contact a Dot or cloud service.
+
+~~~sh
+python3 -B -m unittest -v
+python3 -B satellite/page.py
+node tests/page.js | python3 -B -m tests.compare
+python3 -B release.py
+~~~
+
+The page comparison checks all seven nonempty combinations of generations. Real Alexa model validation, account linking to the test device, live speech recognition, Jinja rendering inside Home Assistant, timing, wake-word accuracy and physical buttons remain hardware or service acceptance tests. Verify mute, volume, LED indication, timeout recovery and a full focus alert on each device. Avoid relying on this project for critical reminders.
+
+## References
+
+- [Custom skill hosting and ID validation](https://developer.amazon.com/en-US/docs/alexa/custom-skills/host-a-custom-skill-as-an-aws-lambda-function.html)
+- [Alexa phrase slots](https://developer.amazon.com/en-GB/docs/alexa/custom-skills/slot-type-reference.html)
+- [Home Assistant speech services](https://www.home-assistant.io/integrations/wyoming/)
+- [Sentence triggers](https://www.home-assistant.io/triggers/conversation/)
+- [Conversation processing](https://www.home-assistant.io/actions/conversation.process/)
+- [Assist satellite announcements](https://www.home-assistant.io/integrations/assist_satellite/)
+- [Home Assistant packages](https://www.home-assistant.io/docs/configuration/packages/)

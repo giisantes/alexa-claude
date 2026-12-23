@@ -1,0 +1,25 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "project jarvis",
+      "intents": [
+        {"name":"QuestionIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
+         "samples":["question {query}","tell me about {query}","explain {query}","my question is {query}"]},
+        {"name":"QuizIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
+         "samples":["quiz me on {query}","test me on {query}"]},
+        {"name":"AnswerIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
+         "samples":["my answer is {query}","I think {query}"]},
+        {"name":"BuildIntent","slots":[{"name":"query","type":"AMAZON.SearchQuery"}],
+         "samples":["brainstorm about {query}","give me a project using {query}"]},
+        {"name":"ClearIntent","samples":["clear history","forget everything","reset session"]},
+        {"name":"ShortIntent","samples":["shorter","sum that up","make it shorter"]},
+        {"name":"AMAZON.HelpIntent","samples":[]},
+        {"name":"AMAZON.CancelIntent","samples":[]},
+        {"name":"AMAZON.StopIntent","samples":[]},
+        {"name":"AMAZON.RepeatIntent","samples":[]},
+        {"name":"AMAZON.FallbackIntent","samples":[]}
+      ],
+      "types": []
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{# Paste into Home Assistant > Developer tools > Template. No service calls. #}
+{% set dots = states.assist_satellite | list %}
+{% set agents = states.conversation | list %}
+{% if not dots %}
+BLOCKED — No Assist satellite entities. A Bluetooth speaker or media player is insufficient.
+{% endif %}
+{% for dot in dots %}
+{{ dot.entity_id }} → {{ dot.state }}
+{% if dot.state in ['unknown','unavailable'] %}
+  Check connectivity before testing speech.
+{% else %}
+  Check that the Assist pipeline responds to a local question.
+  Test assist_satellite.announce on this entity before relying on focus alerts.
+{% endif %}
+{% set slug = 'jarvis_' ~ dot.object_id %}
+  Cloud switch → {{ states('input_boolean.' ~ slug ~ '_cloud') }}
+  Focus timer → {{ states('timer.' ~ slug) }}
+{% endfor %}
+Conversation agents
+{% for agent in agents %}
+  {{ agent.entity_id }} → {{ agent.state }}
+{% else %}
+  No conversation entities found. Check the Claude integration.
+{% endfor %}
+Unknown helpers are expected before package installation.
+This report checks entity visibility only. It cannot confirm speech, wake word or cloud availability.
