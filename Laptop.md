@@ -58,6 +58,14 @@ python -m satellite.laptop --db /private/voice.sqlite
 python -m satellite.laptop --db /private/voice.sqlite --open 2
 ~~~
 
+## Try it by typing
+
+This needs no Echo, microphone or Home Assistant. It uses your real settings, so answers and tasks are real too.
+
+~~~sh
+python -m satellite.typed --config /private/voice-wake.json --db /private/voice.sqlite
+~~~
+
 ## What it can and can't touch
 
 - **Questions only look things up.** They run straight away, so they get no tools for running commands or changing files. An MCP tool works only if you have already allowed it in your Claude Code settings. Remember that anyone in the room can then use it.

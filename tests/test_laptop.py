@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 from satellite.bridge import LocalStore, route
 from satellite.laptop import Laptop, READ_ONLY, history
+from satellite.typed import reply
 
 ROOM="assist_satellite.study"
 FAKE="""#!{python}
@@ -167,6 +168,18 @@ class LaptopTests(unittest.TestCase):
         for path in ("/",str(Path.home()),"demo",str(self.home/"missing")):
             with self.assertRaises(ValueError): self.make(folders={"demo":path})
         with self.assertRaises(ValueError): self.make(folders={},permission_mode="bypassPermissions")
+
+    def test_typing_instead_of_speaking(self):
+        say=lambda line: reply(line,self.laptop,self.store,ROOM,self.config)
+        self.assertIn("less dense",say("Hey Claudia, why does ice float?"))
+        self.assertIn("less dense",say("what is ice"))
+        self.assertEqual(self.calls("-p")[0][1][-1],"why does ice float")
+        self.assertIn("Home Assistant",say("Claudia, what time is it"))
+        self.assertIn("Home Assistant",say("Alexa, turn off the lights"))
+        self.assertIn("confirm work",say("Claudia, work on demo to add tests"))
+        self.assertIn("on it",say("confirm work"))
+        self.assertIn("still working",say("Claudia, progress on demo"))
+        self.assertIn("new chat",say("Claudia, new chat"))
 
     def test_without_laptop_nothing_changes(self):
         laptop=Laptop({"devices":[ROOM]})
