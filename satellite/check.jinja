@@ -12,7 +12,7 @@ BLOCKED — No Assist satellite entities. A Bluetooth speaker or media player is
   Check that the Assist pipeline responds to a local question.
   Test assist_satellite.announce on this entity before relying on focus alerts.
 {% endif %}
-{% set slug = 'jarvis_' ~ dot.object_id %}
+{% set slug = 'voice_' ~ dot.object_id %}
   Cloud switch → {{ states('input_boolean.' ~ slug ~ '_cloud') }}
   Focus timer → {{ states('timer.' ~ slug) }}
 {% endfor %}

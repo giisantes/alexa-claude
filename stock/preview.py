@@ -58,7 +58,7 @@ def simulate(lines):
             continue
         name, query = match(text)
         req = {"type": "IntentRequest", "intent": {"name": name, "slots": {"query": {"value": query}}}}
-        if text.lower() == "open project jarvis":
+        if text.lower() == "open project claudia":
             req = {"type": "LaunchRequest"}
         event = {"request": req, "session": {"application": app,"attributes":state,"user":{"userId":"demo"}},
                  "context":{"System":{"application":app,"device":{"deviceId":"demo"}}}}
@@ -69,6 +69,6 @@ def simulate(lines):
 
 if __name__ == "__main__":
     import sys
-    print("OFFLINE • No Claude or Alexa calls. Type open project jarvis. Ctrl+D exits.")
+    print("OFFLINE • No Claude or Alexa calls. Type open project claudia. Ctrl+D exits.")
     for line in simulate(sys.stdin):
         print(line, flush=True)

@@ -8,9 +8,9 @@ assert.throws(()=>configFor("demo","example/repo","invalid",""));
 const demo=configFor("demo","example/repo","assist_satellite.study","trig_demo");
 assert.equal(demo.projects.demo.routine_token,"");
 assert.equal(demo.rooms[0],demo.devices[0]);
-const cloud=configFor("demo","example/repo","0123456789abcdef01234567","");
-assert(!cloud.rooms && !cloud.projects.demo.routine_id);
-const devices=[["D9N29T","assist_satellite.study"],["B7W64E","assist_satellite.kitchen"],["C2N6L4","assist_satellite.bedroom"]];
+assert.throws(()=>configFor("demo","example/repo","0123456789abcdef01234567",""));
+assert(!configFor("demo","example/repo","assist_satellite.study","").projects.demo.routine_id);
+const devices=[["D9N29T","assist_satellite.study"],["B7W64E","assist_satellite.kitchen"],["C2N6L4","assist_satellite.bedroom"],["RS03QR","assist_satellite.living_room"]];
 const agent="conversation.claude";
 assert.throws(()=>make([],agent));
 assert.throws(()=>make([devices[0],devices[0]],agent));
@@ -20,7 +20,7 @@ const wake=vm.runInNewContext(code+"\nwakeSettings");
 assert.throws(()=>wake([]));
 assert.throws(()=>wake([devices[0],devices[0]]));
 assert.throws(()=>wake([["X","assist_satellite.study"]]));
-for(let subset=1;subset<8;subset++){
+for(let subset=1;subset<16;subset++){
  const selected=devices.filter((_,idx)=>subset & (1<<idx));
  const paired=wake(selected);
  assert.equal(paired.devices.length,0);

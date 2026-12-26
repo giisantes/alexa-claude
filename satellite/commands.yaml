@@ -1,6 +1,6 @@
 {
   "rest_command": {
-    "jarvis_voice_desk": {
+    "voice_desk": {
       "url": "http://127.0.0.1:10421/command",
       "method": "post",
       "content_type": "application/json",
@@ -10,8 +10,8 @@
   },
   "automation": [
     {
-      "id": "jarvis_voice_desk",
-      "alias": "Jarvis / Names and project commands",
+      "id": "voice_desk",
+      "alias": "Voice / Names and project commands",
       "mode": "parallel",
       "max": 4,
       "triggers": [
@@ -120,7 +120,7 @@
           "if": [
             {
               "condition": "template",
-              "value_template": "{{ trigger.id in ['work','confirm','progress','update','projects'] and not is_state('input_boolean.jarvis_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}"
+              "value_template": "{{ trigger.id in ['work','confirm','progress','update','projects'] and not is_state('input_boolean.voice_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}"
             }
           ],
           "then": [
@@ -133,7 +133,7 @@
           ]
         },
         {
-          "action": "rest_command.jarvis_voice_desk",
+          "action": "rest_command.voice_desk",
           "continue_on_error": true,
           "data": {
             "room": "{{ source }}",

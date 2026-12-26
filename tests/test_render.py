@@ -25,8 +25,8 @@ class States(dict):
 @skipUnless(NativeEnvironment,"Install Jinja2 to run the renderer simulation")
 class Render(TestCase):
     def setUp(self):
-        self.states=States({"input_boolean.jarvis_dot_3_cloud":"off","calendar.study":"on",
-                            "media_player.study":"playing","timer.jarvis_dot_3":"idle"})
+        self.states=States({"input_boolean.voice_dot_3_cloud":"off","calendar.study":"on",
+                            "media_player.study":"playing","timer.voice_dot_3":"idle"})
         self.env=NativeEnvironment(undefined=StrictUndefined)
         self.env.globals.update(now=lambda:NOW,states=self.states,
             is_state=lambda ent,state:self.states(ent)==state,as_timestamp=lambda d,*_:d.timestamp(),
@@ -110,19 +110,19 @@ class Render(TestCase):
     def test_timer(self):
         self.assertIn("12:15",self.say("clock"))
         self.assertIn("Twenty",self.say("start"))
-        self.states["timer.jarvis_dot_3"]="active"
+        self.states["timer.voice_dot_3"]="active"
         self.assertIn("already",self.say("start"))
         self.assertIn("5 minutes",self.say("remaining"))
         self.say("cancel")
         self.assertEqual([c["action"] for c in self.calls],["timer.start","timer.cancel"])
 
     def test_failure_and_success(self):
-        self.states["input_boolean.jarvis_dot_3_cloud"]="on"
+        self.states["input_boolean.voice_dot_3_cloud"]="on"
         self.assertIn("couldn't",self.say("question",query="Hello"))
         self.assertNotIn("conversation_id",self.calls[0]["data"])
         self.responses["result"]={"conversation_id":"abc","response":{"response_type":"action_done",
                                   "speech":{"plain":{"speech":"Hello again"}}}}
-        self.states["input_text.jarvis_dot_3_session"]="abc"
+        self.states["input_text.voice_dot_3_session"]="abc"
         self.assertEqual(self.say("short"),"Hello again")
         self.assertEqual(self.calls[-2]["data"]["conversation_id"],"abc")
         self.disable=True
@@ -132,12 +132,12 @@ class Render(TestCase):
     def test_brief_only_shares_observation(self):
         self.assertIn("off",self.say("brief",query="demo"))
         self.assertEqual(self.calls,[])
-        self.states["input_boolean.jarvis_dot_3_cloud"]="on"
+        self.states["input_boolean.voice_dot_3_cloud"]="on"
         self.assertIn("couldn't",self.say("brief",query="demo"))
         self.responses["report"]={"status":200,"content":{"briefing":"Fix audio", "extra":"PRIVATE"}}
         self.responses["result"]={"conversation_id":"new","response":{"response_type":"action_done",
                                   "speech":{"plain":{"speech":"Claude summary"}}}}
-        self.states["input_text.jarvis_dot_3_session"]="previous"
+        self.states["input_text.voice_dot_3_session"]="previous"
         self.assertEqual(self.say("brief",query="demo"),"Claude summary")
         data=self.calls[-2]["data"]
         self.assertEqual(data["agent_id"],AGENT)

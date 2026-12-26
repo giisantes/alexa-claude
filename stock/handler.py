@@ -12,7 +12,7 @@ DESK = {
     "NamesIntent":"list names", "AddNameIntent":"add name ", "RemoveNameIntent":"remove name ",
     "UpdateIntent":"update on ", "ProgressIntent":"progress on ", "WorkIntent":"work on ",
     "ConfirmIntent":"confirm work", "CancelTaskIntent":"cancel task", "ProjectsIntent":"list projects",
-    "JarvisIntent":"hey jarvis ", "ClaudeIntent":"hey claude ", "HeyIntent":"hey "
+    "ClaudiaIntent":"hey claudia ", "ClaudeIntent":"hey claude ", "HeyIntent":"hey "
 }
 
 HELP = ("Say Claude followed by your question, or brief me on followed by a project. "
@@ -52,7 +52,7 @@ MODES = {
     "build": "Suggest one achievable software project, its most interesting feature "
              "and a tiny first experiment. Help refine it on later turns."
 }
-SYSTEM = ("You are Claude, answering by voice with the call signs Jarvis and Claude. Use British English. Use at most 45 spoken words. "
+SYSTEM = ("You are Claude, answering by voice with the names Claude and Claudia. Use British English. Use at most 45 spoken words. "
           "No headings, markdown, URLs, code blocks or stage directions. "
           "You cannot control equipment, run commands or retrieve live data. ")
 POOL = futures.ThreadPoolExecutor(max_workers=2)
@@ -136,7 +136,7 @@ def handle(event, skill, ask, storage=None, desk_factory=None):
     if not trusted(event, skill):
         return reply("This skill is not configured.", end=True)
     if req.get("type") == "LaunchRequest":
-        return reply("Jarvis is ready. Say Claude, followed by your question.")
+        return reply("Claudia is ready. Say Claude, followed by your question.")
     if req.get("type") != "IntentRequest":
         return reply("Unsupported request.", end=True)
     intent = req.get("intent", {})
@@ -166,7 +166,7 @@ def handle(event, skill, ask, storage=None, desk_factory=None):
         if not code:
             return reply("No device identifier was provided.",state)
         result = reply("I sent your device code to the Alexa app.",state)
-        result["response"]["card"]={"type":"Simple","title":"Jarvis device code","content":code}
+        result["response"]["card"]={"type":"Simple","title":"Claudia device code","content":code}
         return result
     if name in DESK and DESK[name].endswith(" ") and (not query or len(query)>360):
         return reply("Please repeat that with a short question or command.",state)

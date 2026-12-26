@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 import re
 
-MODELS = {"D9N29T": 3, "B7W64E": 4, "C2N6L4": 5}
+MODELS = {"D9N29T": 3, "B7W64E": 4, "C2N6L4": 5, "RS03QR": 2}
 COMMANDS = {
-    "status": ["system check", "jarvis status"],
+    "status": ["system check", "voice status"],
     "agenda": ["read my agenda", "what is on my calendar today", "read today's agenda"],
     "pause": ["pause room music"],
     "play": ["resume room music"],
@@ -15,7 +15,7 @@ COMMANDS = {
     "start": ["start focus mode", "start a study session"],
     "remaining": ["focus status", "how long is left in focus mode"],
     "cancel": ["cancel focus mode", "end my study session"],
-    "clear": ["clear jarvis history", "forget this conversation"],
+    "clear": ["clear history", "forget this conversation"],
     "question": ["ask claude {query}", "question {query}", "claude {query}"],
     "brief": ["brief me on {query}"],
     "explain": ["explain {query}"],
@@ -89,7 +89,7 @@ def build(devices, agent, calendars=None, players=None):
             raise ValueError("Unknown model or malformed satellite ID")
         if entity in table:
             raise ValueError("Duplicate satellite")
-        slug = "jarvis_" + entity.split(".")[1]
+        slug = "voice_" + entity.split(".")[1]
         if len(slug) > 100:
             raise ValueError("Use a shorter satellite ID")
         label = f"Dot {MODELS[model]} / {entity.split('.')[1]}"
@@ -139,7 +139,7 @@ def build(devices, agent, calendars=None, players=None):
         guard("{{ trigger.id in ['answer','short'] and not prior }}", "Ask a question first."),
         {"if":[{"condition":"template","value_template":"{{ trigger.id == 'brief' }}"}],
          "then":[
-             {"action":"rest_command.jarvis_voice_desk","continue_on_error":True,
+             {"action":"rest_command.voice_desk","continue_on_error":True,
               "data":{"room":"{{ source }}","phrase":"{{ 'brief me on ' ~ query }}"},
               "response_variable":"report"},
              guard("{{ report is not defined or report.status != 200 or report.content is not mapping "
@@ -159,12 +159,12 @@ def build(devices, agent, calendars=None, players=None):
         call("input_text.set_value", "{{ session }}", value="{{ result.conversation_id or '' }}"),
         say("{{ result.response.speech.plain.speech | truncate(650, false, '…') }}")]
     package["automation"].append({
-        "id": "jarvis_room_router", "alias": "Jarvis / Route spoken commands", "mode": "queued",
+        "id": "voice_room_router", "alias": "Voice / Route spoken commands", "mode": "queued",
         "max": 5, "triggers": [{"trigger": "conversation", "id": k, "command": v}
                                 for k, v in COMMANDS.items()],
         "actions": [
             {"variables": {"devices": table, "agent": agent, "source": "{{ trigger.satellite_id | default('', true) }}"}},
-            guard("{{ source not in devices }}", "This voice device is not set up for Jarvis."),
+            guard("{{ source not in devices }}", "This voice device is not set up yet."),
             {"variables": {"slug": "{{ devices[source].slug }}", "prompts": prompts,
                            "calendar_id": "{{ devices[source].calendar }}",
                            "player_id": "{{ devices[source].player }}",
@@ -183,7 +183,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser()
     cli.add_argument("--device", action="append", nargs=2, required=True, metavar=("MODEL", "ENTITY"))
     cli.add_argument("--agent", required=True)
-    cli.add_argument("--output", default="jarvis.yaml")
+    cli.add_argument("--output", default="voice.yaml")
     for flag in ("calendar", "player"):
         cli.add_argument("--" + flag, action="append", nargs=2, default=[], metavar=("SATELLITE","TARGET"))
     args = cli.parse_args()

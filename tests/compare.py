@@ -11,5 +11,5 @@ for line in sys.stdin:
     players={row[1]:row[3] for row in devices if len(row)>3}
     assert output == build(pairs,"conversation.claude",calendars,players)
     count+=1
-assert count==8
-print("Matched all seven generation combinations and one linked three-room configuration.")
+assert count==16
+print("Matched all fifteen Echo combinations and one linked four-room configuration.")

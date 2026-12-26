@@ -16,7 +16,7 @@ class ClaudeReplies(TestCase):
         with ZipFile("stock/lambda.zip") as z:
             code=z.read("handler.py")
         self.assertEqual(code.decode(),json.loads(Path("stock/stack.json").read_text())
-                         ["Resources"]["Jarvis"]["Properties"]["InlineCode"])
+                         ["Resources"]["Claudia"]["Properties"]["InlineCode"])
         self.handler={}
         exec(compile(code,"handler.py","exec"),self.handler)
         self.addCleanup(self.handler["POOL"].shutdown)
@@ -60,12 +60,12 @@ class ClaudeReplies(TestCase):
 
     def test_three_simulated_device_ids(self):
         for model in MODELS:
-            for prefix in ["claude","jarvis","ask claude","ask jarvis","hey claude"]:
+            for prefix in ["claude","claudia","ask claude","ask claudia","hey claude"]:
                 with self.subTest(model=model,prefix=prefix):
                     self.state={}
                     self.assertIn("simulated Claude",self.say(prefix+" What is C++",model))
                     self.assertEqual(self.payload()["messages"],[{"role":"user","content":"What is C++"}])
-        self.assertEqual(self.api.request.call_count,15)
+        self.assertEqual(self.api.request.call_count,5*len(MODELS))
 
     def test_custom_name_and_followup(self):
         self.say("add name nova")

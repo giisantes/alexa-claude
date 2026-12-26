@@ -1,8 +1,7 @@
 """Offline wake check using a caller-supplied recording. No hardware, cloud or commands."""
 import argparse
 import wave
-from satellite.bridge import DEFAULT_NAMES
-from satellite.continuous import Room,detect,transcribe
+from satellite.continuous import Room,NAMES,spotter,detect,transcribe
 from satellite.build import MODELS
 from stock.desk import NAME
 
@@ -17,8 +16,8 @@ def chunks(recording):
     yield "audio-stop",{},b""
 
 
-def check(recording,factory,model,names):
-    room=Room(model,10430,factory,lambda:names)
+def check(recording,factory,model,names,spot=None):
+    room=Room(model,10430,factory,lambda:names,spot=spot)
     audio=chunks(recording)
     try:
         if not detect(room,audio):
@@ -41,7 +40,8 @@ def main():
     SetLogLevel(-1)
     model=Model(args.model)
     with wave.open(args.wav,"rb") as source:
-        result=check(source,lambda:KaldiRecognizer(model,16000),args.dot,(*DEFAULT_NAMES,*args.alias))
+        result=check(source,lambda:KaldiRecognizer(model,16000),args.dot,(*NAMES,*args.alias),
+                     spotter(KaldiRecognizer,model))
     if result is None:
         raise SystemExit("No wake detected.")
     if not result:

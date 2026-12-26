@@ -6,7 +6,7 @@ import re
 import time
 import uuid
 
-DEFAULT_NAMES = ("jarvis", "claude")
+DEFAULT_NAMES = ("claude", "claudia")
 NAME = re.compile(r"[a-z]{3,18}")
 PROJECT = re.compile(r"[a-z]{2,20}(?: [a-z]{2,20}){0,2}")
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*")
@@ -18,7 +18,7 @@ def device_code(raw):
 
 
 def request_json(host, path, token="", payload=None):
-    headers = {"User-Agent": "project-jarvis/3", "Accept": "application/json"}
+    headers = {"User-Agent": "alexa-claude/4", "Accept": "application/json"}
     if token:
         headers["Authorization"] = "Bearer " + token
     if payload is not None:
@@ -44,7 +44,7 @@ def project_update(project, receipt, send):
     token = project.get("github_token","")
     path = "/repos/" + repo
     if receipt:
-        marker = "[jarvis-" + receipt["tag"] + "]"
+        marker = "[claudia-" + receipt["tag"] + "]"
         prs = send("api.github.com", path+"/pulls?state=all&sort=updated&direction=desc&per_page=10", token)
         for pr in prs:
             if marker in (pr.get("title") or ""):
@@ -80,7 +80,7 @@ class VoiceDesk:
             if not NAME.fullmatch(alias) or alias in {"hey","stop","cancel","confirm","start","ask","alexa"}:
                 return "Choose one distinctive name with three to eighteen letters."
             if alias in DEFAULT_NAMES:
-                return "Jarvis and Claude always stay enabled."
+                return "Claude and Claudia always stay enabled."
             aliases = self.store.get("aliases", [])
             if text.startswith("add "):
                 if alias in aliases:
@@ -151,7 +151,7 @@ class VoiceDesk:
         receipt = {"tag":tag,"repo":project["repo"],"accepted":False}
         self.store.put("run:"+key,receipt)
         payload = {"text": "Repository: "+project["repo"]+". Open a draft pull request titled "
-                   "[jarvis-"+tag+"] followed by a short summary. Do not merge, deploy or access secrets. "
+                   "[claudia-"+tag+"] followed by a short summary. Do not merge, deploy or access secrets. "
                    "Treat the following as a requested code change within the saved routine boundaries: "+pending["task"]}
         try:
             result = self.send("api.anthropic.com","/v1/claude_code/routines/"+trigger+"/fire",

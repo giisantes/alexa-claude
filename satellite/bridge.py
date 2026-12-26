@@ -1,21 +1,14 @@
-"""Optional loopback Wyoming wake service and Assist command endpoint."""
+"""Loopback services for Home Assistant: one listener per Echo, and project commands."""
 import argparse
 from contextlib import closing, ExitStack
 import json
 import os
 import socketserver
 import sqlite3
-import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from stock.desk import VoiceDesk, DEFAULT_NAMES
-
-MODEL = "jarvis_names"
-ATTR = {"name":"Project Jarvis","url":"https://github.com/giisantes/alexa-claude"}
-META = {"name":MODEL,"description":"Jarvis, Claude and saved names","installed":True,
-        "attribution":ATTR,"version":"1"}
-INFO = {"wake":[{**META,"models":[{**META,"languages":["en"]}]}]}
+from stock.desk import VoiceDesk
 
 
 class LocalStore:
@@ -71,50 +64,6 @@ def read_event(f):
     return header["type"],data,parts[1]
 
 
-def heard(text,names):
-    # Require the name as its own utterance. Wait for acknowledgement before speaking.
-    words=text.lower().split()
-    if words and words[0] in ("hey","okay"):
-        words=words[1:]
-    return len(words)==1 and words[0] in names
-
-
-def serve_stream(src,dst,recognizer,names):
-    engine=None
-    while True:
-        event=read_event(src)
-        if event is None:
-            return
-        kind,data,pcm=event
-        if kind=="describe":
-            dst.write(frame("info",INFO))
-        elif kind=="detect":
-            if data.get("names") and MODEL not in data["names"]:
-                dst.write(frame("not-detected"))
-                return
-            engine=recognizer()
-        elif kind=="audio-chunk" and engine is not None:
-            if (data.get("rate"),data.get("width"),data.get("channels"))!=(16000,2,1) or len(pcm)%2:
-                dst.write(frame("not-detected"))
-                return
-            if engine.AcceptWaveform(pcm) and heard(json.loads(engine.Result()).get("text",""),names()):
-                dst.write(frame("detection",{"name":MODEL}))
-                return
-        elif kind=="audio-stop":
-            hit=engine is not None and heard(json.loads(engine.FinalResult()).get("text",""),names())
-            dst.write(frame("detection",{"name":MODEL}) if hit else frame("not-detected"))
-            return
-
-
-class Wake(socketserver.StreamRequestHandler):
-    timeout=60
-    def handle(self):
-        try:
-            serve_stream(self.rfile,self.wfile,self.server.engine,self.server.names)
-        except (ValueError,KeyError,OSError,TypeError,AttributeError):
-            return
-
-
 class Commands(BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
@@ -146,7 +95,7 @@ class WakeServer(socketserver.ThreadingTCPServer):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--model",required=True)
-    parser.add_argument("--db",default="jarvis-local.sqlite")
+    parser.add_argument("--db",default="voice.sqlite")
     parser.add_argument("--config",required=True,help="Private JSON outside the repository")
     args=parser.parse_args()
     os.umask(0o077)
@@ -163,18 +112,13 @@ def main():
         answer=desk.run(phrase)
         return {"answer":answer,"briefing":desk.briefing}
 
-    from satellite.continuous import start
-    with ExitStack() as stack, WakeServer(("127.0.0.1",10420),Wake) as wake, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:
-        wake.engine=lambda:KaldiRecognizer(model,16000)
-        wake.names=lambda:list(DEFAULT_NAMES)+store.get("aliases",[])
+    from satellite.continuous import start, spotter, NAMES
+    with ExitStack() as stack, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:
         http.dispatch=dispatch
-        start(stack,config,wake.engine,wake.names,WakeServer,read_event,frame)
-        threading.Thread(target=http.serve_forever,daemon=True).start()
-        print("Wake and command services ready on loopback.",flush=True)
-        try:
-            wake.serve_forever()
-        finally:
-            http.shutdown()
+        start(stack,config,lambda:KaldiRecognizer(model,16000),
+              lambda:list(NAMES)+store.get("aliases",[]),WakeServer,read_event,frame,spotter(KaldiRecognizer,model))
+        print("Listening and command services ready on loopback.",flush=True)
+        http.serve_forever()
 
 
 if __name__=="__main__":

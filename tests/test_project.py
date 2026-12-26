@@ -37,7 +37,7 @@ class Stock(TestCase):
     def test_launch_end(self):
         e = event("QuestionIntent")
         e["request"] = {"type": "LaunchRequest"}
-        self.assertIn("Jarvis", speech(h.handle(e, SKILL, self.ask)))
+        self.assertIn("Claudia", speech(h.handle(e, SKILL, self.ask)))
         e["request"]["type"] = "SessionEndedRequest"
         self.assertEqual(h.handle(e, SKILL, self.ask)["response"], {})
         self.ask.assert_not_called()
@@ -129,11 +129,11 @@ class Satellite(TestCase):
     def test_isolation(self):
         package = build(DEVICES,AGENT)
         autos = package["automation"]
-        self.assertEqual(len({a["id"] for a in autos}),7)
+        self.assertEqual(len({a["id"] for a in autos}),2*len(DEVICES)+1)
         for a in autos[:-1:2]:
             timer = a["triggers"][0]["event_data"]["entity_id"]
             target = a["actions"][0]["target"]["entity_id"]
-            self.assertEqual(timer.split("jarvis_")[1], target.split(".")[1])
+            self.assertEqual(timer.split("voice_")[1], target.split(".")[1])
 
     def test_routes(self):
         router = build(DEVICES, AGENT)["automation"][-1]

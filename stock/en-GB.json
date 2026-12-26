@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "project jarvis",
+      "invocationName": "project claudia",
       "intents": [
         {
           "name": "QuestionIntent",
@@ -324,10 +324,10 @@
           ]
         },
         {
-          "name": "JarvisIntent",
+          "name": "ClaudiaIntent",
           "samples": [
-            "jarvis {query}",
-            "ask jarvis {query}"
+            "claudia {query}",
+            "ask claudia {query}"
           ],
           "slots": [
             {

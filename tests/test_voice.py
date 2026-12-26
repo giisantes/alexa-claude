@@ -74,7 +74,7 @@ class Voice(TestCase):
         t=template()
         self.assertTrue(t["Parameters"]["ApiKey"]["NoEcho"])
         self.assertEqual(t["Parameters"]["ProjectMemory"]["Default"],"off")
-        f=t["Resources"]["Jarvis"]["Properties"]
+        f=t["Resources"]["Claudia"]["Properties"]
         self.assertEqual(f["Events"]["Voice"]["Properties"]["SkillId"],{"Ref":"SkillId"})
         self.assertNotIn("ApiKey",str(t["Outputs"]))
         self.assertEqual(f["InlineCode"],bundled())
@@ -96,8 +96,8 @@ class Voice(TestCase):
 
     def test_preview(self):
         from stock.preview import simulate
-        result=list(simulate(["open project jarvis","what is a stack","give me an example",
-                              "remember my project is dot","stop","open project jarvis","read my project"]))
+        result=list(simulate(["open project claudia","what is a stack","give me an example",
+                              "remember my project is dot","stop","open project claudia","read my project"]))
         self.assertIn("What is a stack",result[1])
         self.assertIn("1 prior turns",result[2])
         self.assertIn("dot",result[-1])
