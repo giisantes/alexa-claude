@@ -8,6 +8,7 @@ import sqlite3
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from satellite.laptop import Laptop
 from stock.desk import VoiceDesk
 
 
@@ -87,6 +88,18 @@ class Commands(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def route(laptop,store,room,config,phrase):
+    """This computer first, then GitHub and cloud projects."""
+    answer=laptop.handle(store,room,phrase)
+    if answer is not None:
+        return {"answer":answer,"briefing":answer if phrase.startswith("brief me on ") else None}
+    phrase=phrase.replace(" in the cloud to "," to ",1)
+    if phrase.startswith("work on "):
+        store.put("laptop",{})  # only one task can wait for a yes
+    desk=VoiceDesk(store,room,config)
+    return {"answer":desk.run(phrase),"briefing":desk.briefing}
+
+
 class WakeServer(socketserver.ThreadingTCPServer):
     allow_reuse_address=True
     daemon_threads=True
@@ -104,13 +117,12 @@ def main():
     SetLogLevel(-1)
     model=Model(args.model)
     store=LocalStore(args.db,"wake")
+    laptop=Laptop(config)
 
     def dispatch(room,phrase):
         if room not in config.get("rooms",[]):
             return "This room is not registered."
-        desk=VoiceDesk(LocalStore(args.db,room),room,config)
-        answer=desk.run(phrase)
-        return {"answer":answer,"briefing":desk.briefing}
+        return route(laptop,LocalStore(args.db,room),room,config,phrase)
 
     from satellite.continuous import start, spotter, NAMES
     with ExitStack() as stack, ThreadingHTTPServer(("127.0.0.1",10421),Commands) as http:

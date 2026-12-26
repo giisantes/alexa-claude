@@ -10,15 +10,20 @@ PHRASES={
     "progress": (["progress on {value}"],"progress on "),
     "projects": (["list projects"],"list projects"),
     "work": (["work on {value}"],"work on "),
+    "carry": (["carry on with {value}"],"carry on with "),
+    "open": (["open chat"],"open chat"),
+    "opened": (["open chat on {value}"],"open chat on "),
+    "fresh": (["new chat","start a new chat"],"new chat"),
     "confirm": (["confirm work"],"confirm work"),
     "cancel": (["cancel task"],"cancel task"),
 }
 
 
 def package():
+    # Starting Claude Code takes a few seconds, and an answer can take most of a minute
     return {"rest_command":{"voice_desk":{
         "url":"http://127.0.0.1:10421/command","method":"post","content_type":"application/json",
-        "timeout":8,"payload":"{{ dict(room=room, phrase=phrase) | to_json }}"}},
+        "timeout":60,"payload":"{{ dict(room=room, phrase=phrase) | to_json }}"}},
         "automation":[{"id":"voice_desk","alias":"Voice / Names and project commands",
             "mode":"parallel","max":4,
             "triggers":[{"trigger":"conversation","id":k,"command":v[0]} for k,v in PHRASES.items()],
@@ -26,7 +31,7 @@ def package():
                 {"variables":{"prefixes":{k:v[1] for k,v in PHRASES.items()},
                               "source":"{{ trigger.satellite_id | default('',true) }}"}},
                 guard("{{ not source }}","No satellite identified."),
-                guard("{{ trigger.id in ['work','confirm','progress','update','projects'] and "
+                guard("{{ trigger.id in ['work','carry','open','opened','fresh','confirm','progress','update','projects'] and "
                       "not is_state('input_boolean.voice_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}",
                       "Cloud access is off for this Dot."),
                 {"action":"rest_command.voice_desk","continue_on_error":True,

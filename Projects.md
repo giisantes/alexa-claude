@@ -79,6 +79,8 @@ Device codes identify speakers, not people. The stock skill stores aliases per d
 
 Add the room to both `rooms` and `devices` in your private `voice-wake.json`, and copy in the `projects` part from above. Then restart the [listener](Listening.md). `satellite/commands.yaml` must be installed in Home Assistant. **Allow Claude** also switches project commands on and off for the room. The listener takes commands on port 10421 from the same computer only, so any program on that computer can call it.
 
+To work in a folder on that computer instead of the cloud, see [Laptop.md](Laptop.md).
+
 ## Skills and MCP tools
 
 A job runs in the Claude Code routine you made, so it can use the skills in that repository and the connectors you add to that routine. Give it only what the job needs: anyone in the room can start one.

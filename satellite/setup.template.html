@@ -26,7 +26,7 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <section id="sat"><small>ROOMS</small><h2>Connect your Echos</h2>
 <p>This generates a Home Assistant package. Select only devices that already work in Assist.</p>
 <form id="config">
-<label>Claude conversation entity<input id="agent" required placeholder="conversation.claude" pattern="conversation\.[a-z0-9_]+"></label>
+<label>Who answers · a Claude conversation entity, or the word laptop for Claude Code on this computer<input id="agent" required placeholder="laptop" pattern="laptop|conversation\.[a-z0-9_]+"></label>
 <p>Fill in one or more actual entity IDs. Leave unused rows blank.</p>
 <label>Dot 2 · RS03QR<input data-model="RS03QR" placeholder="assist_satellite.living_room" maxlength="110"></label>
 <details><summary>Optional room links</summary>
@@ -82,7 +82,7 @@ details{border-top:1px solid #394957;padding:12px 0}summary{cursor:pointer;color
 <script>
 const templates=/*PACKAGES*/;
 function createPackage(devices,agent){
- if(!/^conversation\.[a-z0-9_]+$/.test(agent)||agent==="conversation.home_assistant")throw Error("Enter the dedicated Claude conversation entity.");
+ if(agent!=="laptop"&&(!/^conversation\.[a-z0-9_]+$/.test(agent)||agent==="conversation.home_assistant"))throw Error("Enter the dedicated Claude conversation entity, or laptop.");
  const out={automation:[],timer:{},input_boolean:{},input_text:{}},rooms={};
  let router;
  for(const [model,entity,calendar="",player=""] of devices){

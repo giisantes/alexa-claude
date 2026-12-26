@@ -28,10 +28,12 @@ On a converted Echo two assistants share the speaker, and the name you say picks
 | “Claudia, brief me on demo” | Claude sums up that commit |
 | “Claudia, work on demo to add tests” | Reads the task back. “Claudia, confirm work” starts a Claude Code job |
 | “Claudia, progress on demo” | Looks for the job's pull request |
+| “Claudia, work on demo to add tests”, with demo a folder on your laptop | The same, but Claude Code works in that folder. Converted Echo only |
+| “Claudia, open chat” | Opens what you said and what Claude answered in the Claude app, to read or carry on. Converted Echo only |
 | “Claudia, add name Nova” | “Nova” now reaches Claude too |
 | “Alexa, turn off the kitchen lights” | Home Assistant does it |
 
-In the skill, open it first and leave out “Alexa”. Everything in the table except the last row works there too.
+In the skill, open it first and leave out “Alexa”. Everything else in the table works there too.
 
 ## Set up a converted Echo
 
@@ -48,8 +50,8 @@ You need Home Assistant 2026.8 or later and Python 3.10 or later on the same com
 
    Dot 4 and 5 models with a clock, and the C78MP8 Dot 3, have no known unlock.
 2. **Let Home Assistant hear the wake word.** On the Echo's settings page, under **Wake word**, set the engine to **Home Assistant**. The Echo then streams its microphone to your Home Assistant all the time. Nothing goes to the cloud for this step.
-3. **Add Claude.** Install Home Assistant's [Anthropic integration](https://www.home-assistant.io/integrations/anthropic/) and paste `satellite/voice.txt` as its instructions. To let Claude use lights or cameras, turn on control in that integration and expose only what it should reach. Tools from [MCP servers](https://www.home-assistant.io/integrations/mcp/) you add to Home Assistant can be enabled for it in the same place.
-4. **Make your files.** Open `Start.html`, enter your Echos and Claude's entity, and download `voice.yaml` and `voice-wake.json`. Put `voice.yaml` and `satellite/commands.yaml` in Home Assistant's packages folder, check the configuration, then restart.
+3. **Add Claude.** Either let Claude Code on this computer answer, which keeps your chats and can use your skills and MCP servers: see [Laptop.md](Laptop.md). Or install Home Assistant's [Anthropic integration](https://www.home-assistant.io/integrations/anthropic/) and paste `satellite/voice.txt` as its instructions. To let Claude use lights or cameras, turn on control in that integration and expose only what it should reach. Tools from [MCP servers](https://www.home-assistant.io/integrations/mcp/) you add to Home Assistant can be enabled for it in the same place.
+4. **Make your files.** Open `Start.html`, enter your Echos and who answers (`laptop`, or Claude's entity), and download `voice.yaml` and `voice-wake.json`. Put `voice.yaml` and `satellite/commands.yaml` in Home Assistant's packages folder, check the configuration, then restart.
 5. **Start the listener** and make a pipeline for each Echo: see [Listening.md](Listening.md).
 6. Say “Alexa, system check”. Then turn on **Allow Claude** for the room and say “Claudia, why is the sky blue?”. Claude starts off in every room, and is off again after a restart.
 
@@ -75,6 +77,10 @@ Follow [Setup.md](Setup.md). You can try it first with no accounts: run `python3
 ## Start Claude Code by voice
 
 Follow [Projects.md](Projects.md). It works on both routes. The jobs run in the cloud, so your laptop can be off, and they use whatever skills and connectors you give that Claude Code routine.
+
+## Use Claude Code on your laptop
+
+Follow [Laptop.md](Laptop.md) for tasks in your own folders and for chats you can read and continue in the Claude app.
 
 ## Privacy
 

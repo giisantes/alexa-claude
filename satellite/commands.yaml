@@ -4,7 +4,7 @@
       "url": "http://127.0.0.1:10421/command",
       "method": "post",
       "content_type": "application/json",
-      "timeout": 8,
+      "timeout": 60,
       "payload": "{{ dict(room=room, phrase=phrase) | to_json }}"
     }
   },
@@ -70,6 +70,35 @@
         },
         {
           "trigger": "conversation",
+          "id": "carry",
+          "command": [
+            "carry on with {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "open",
+          "command": [
+            "open chat"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "opened",
+          "command": [
+            "open chat on {value}"
+          ]
+        },
+        {
+          "trigger": "conversation",
+          "id": "fresh",
+          "command": [
+            "new chat",
+            "start a new chat"
+          ]
+        },
+        {
+          "trigger": "conversation",
           "id": "confirm",
           "command": [
             "confirm work"
@@ -94,6 +123,10 @@
               "progress": "progress on ",
               "projects": "list projects",
               "work": "work on ",
+              "carry": "carry on with ",
+              "open": "open chat",
+              "opened": "open chat on ",
+              "fresh": "new chat",
               "confirm": "confirm work",
               "cancel": "cancel task"
             },
@@ -120,7 +153,7 @@
           "if": [
             {
               "condition": "template",
-              "value_template": "{{ trigger.id in ['work','confirm','progress','update','projects'] and not is_state('input_boolean.voice_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}"
+              "value_template": "{{ trigger.id in ['work','carry','open','opened','fresh','confirm','progress','update','projects'] and not is_state('input_boolean.voice_' ~ source.split('.')[-1] ~ '_cloud', 'on') }}"
             }
           ],
           "then": [

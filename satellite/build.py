@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 
 MODELS = {"D9N29T": 3, "B7W64E": 4, "C2N6L4": 5, "RS03QR": 2}
+LAPTOP = "laptop"  # in place of a conversation entity: Claude Code on this computer answers
 COMMANDS = {
     "status": ["system check", "voice status"],
     "agenda": ["read my agenda", "what is on my calendar today", "read today's agenda"],
@@ -78,8 +79,8 @@ def build(devices, agent, calendars=None, players=None):
         for source, target in links.items():
             if source not in {entity for _, entity in devices} or not re.fullmatch(domain + r"\.[a-z0-9_]+", target):
                 raise ValueError("Invalid room or target for " + domain)
-    if not re.fullmatch(r"conversation\.[a-z0-9_]+", agent) or agent == "conversation.home_assistant":
-        raise ValueError("Provide a dedicated Claude conversation entity")
+    if agent != LAPTOP and (not re.fullmatch(r"conversation\.[a-z0-9_]+", agent) or agent == "conversation.home_assistant"):
+        raise ValueError("Provide a dedicated Claude conversation entity, or laptop")
     if not devices:
         raise ValueError("Supply at least one satellite")
     package = {"automation": [], "input_boolean": {}, "input_text": {}, "timer": {}}
@@ -123,7 +124,10 @@ def build(devices, agent, calendars=None, players=None):
                                  "as_timestamp(now())) / 60) | round(0, 'ceil') | int] | max }}"
                                  " minutes left.{% else %}No focus session running.{% endif %}")]),
         branch("cancel", [call("timer.cancel", "{{ focus }}"), say("Focus mode is off.")]),
-        branch("clear", [call("input_text.set_value", "{{ session }}", value=""),
+        branch("clear", [{"if":[{"condition":"template","value_template":"{{ agent == 'laptop' }}"}],
+                          "then":[{"action":"rest_command.voice_desk","continue_on_error":True,
+                                   "data":{"room":"{{ source }}","phrase":"new chat"}}]},
+                         call("input_text.set_value", "{{ session }}", value=""),
                          say("The next question will start a new conversation.")])]
     routes.extend(linked_routes())
     prompts = {"question": "", "explain":"Explain ", "how":"How does ", "why":"Why does ",
@@ -136,7 +140,7 @@ def build(devices, agent, calendars=None, players=None):
         guard("{{ not is_state(cloud, 'on') }}", "Claude access is off for this Dot."),
         guard("{{ trigger.id not in prompts or query | length > 400 or "
               "(trigger.id != 'short' and not query) }}", "Please try a shorter question."),
-        guard("{{ trigger.id in ['answer','short'] and not prior }}", "Ask a question first."),
+        guard("{{ trigger.id in ['answer','short'] and not prior and agent != 'laptop' }}", "Ask a question first."),
         {"if":[{"condition":"template","value_template":"{{ trigger.id == 'brief' }}"}],
          "then":[
              {"action":"rest_command.voice_desk","continue_on_error":True,
@@ -147,6 +151,17 @@ def build(devices, agent, calendars=None, players=None):
                    "I couldn't get a project update. Check the bridge and project access."),
              guard("{{ not is_state(cloud, 'on') }}","Claude access is off."),
              {"variables":{"query":"{{ report.content.briefing }}"}}]},
+        {"if":[{"condition":"template","value_template":"{{ agent == 'laptop' }}"}],
+         "then":[
+             {"action":"rest_command.voice_desk","continue_on_error":True,
+              "data":{"room":"{{ source }}","phrase":"{{ 'question ' ~ prompts[trigger.id] ~ query }}"},
+              "response_variable":"chat"},
+             guard("{{ chat is not defined or chat.status != 200 or chat.content is not mapping "
+                   "or not chat.content.answer | default('') }}",
+                   "I couldn't reach your laptop. Local commands are still available."),
+             guard("{{ not is_state(cloud, 'on') }}", "Claude access is off."),
+             say("{{ chat.content.answer }}"),
+             {"stop": "Answered on the laptop"}]},
         {"action": "conversation.process", "continue_on_error": True,
          "data": "{{ dict(agent_id=agent, language='en', text=prompts[trigger.id] ~ query, "
                  "conversation_id=prior) if prior and trigger.id not in ['quiz','build','brief'] else "

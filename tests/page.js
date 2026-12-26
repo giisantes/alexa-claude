@@ -12,6 +12,7 @@ assert.throws(()=>configFor("demo","example/repo","0123456789abcdef01234567","")
 assert(!configFor("demo","example/repo","assist_satellite.study","").projects.demo.routine_id);
 const devices=[["D9N29T","assist_satellite.study"],["B7W64E","assist_satellite.kitchen"],["C2N6L4","assist_satellite.bedroom"],["RS03QR","assist_satellite.living_room"]];
 const agent="conversation.claude";
+assert.equal(make(devices,"laptop").automation.at(-1).actions[0].variables.agent,"laptop");
 assert.throws(()=>make([],agent));
 assert.throws(()=>make([devices[0],devices[0]],agent));
 assert.throws(()=>make(devices,"conversation.home_assistant"));

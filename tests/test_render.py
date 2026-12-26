@@ -129,6 +129,19 @@ class Render(TestCase):
         self.assertIn("off",self.say("question",query="Now?"))
         self.assertEqual(self.calls[-1]["action"],"conversation.process")
 
+    def test_laptop_answers_instead_of_an_agent(self):
+        self.router=build(DEVICES,"laptop")["automation"][-1]
+        self.assertIn("off",self.say("question",query="Hello"))
+        self.states["input_boolean.voice_dot_3_cloud"]="on"
+        self.assertIn("couldn't reach",self.say("why",query="ice float"))
+        self.responses["chat"]={"status":200,"content":{"answer":"It is less dense."}}
+        self.assertEqual(self.say("why",query="ice float"),"It is less dense.")
+        self.assertEqual(self.calls[-1]["data"],{"room":ROOM,"phrase":"question Why does ice float"})
+        self.assertEqual(self.say("short"),"It is less dense.")
+        self.say("clear")
+        self.assertIn({"room":ROOM,"phrase":"new chat"},[c.get("data") for c in self.calls])
+        self.assertNotIn("conversation.process",[c["action"] for c in self.calls])
+
     def test_brief_only_shares_observation(self):
         self.assertIn("off",self.say("brief",query="demo"))
         self.assertEqual(self.calls,[])

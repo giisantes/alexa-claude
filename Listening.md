@@ -62,4 +62,5 @@ It should print `update on demo`. Add `--alias nova` to test an extra name.
 | It never wakes | The Echo's wake word engine is set to Home Assistant, and the pipeline uses this listener for the wake word |
 | It wakes but hears nothing | Wake word and speech-to-text use the same port, and no other Echo uses it |
 | “This room is not set up yet” | The Echo's entity in `voice.yaml` matches the real one |
+| “I couldn't reach your laptop” | The listener is running, and `satellite/commands.yaml` is the current one |
 | Claude is off | Turn on **Allow Claude** for that room |
