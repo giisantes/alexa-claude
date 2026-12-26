@@ -8,7 +8,7 @@ import sqlite3
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from satellite.laptop import Laptop
+from satellite.laptop import Laptop, Handover
 from stock.desk import VoiceDesk
 
 
@@ -91,7 +91,9 @@ class Commands(BaseHTTPRequestHandler):
 def route(laptop,store,room,config,phrase):
     """This computer first, then GitHub and cloud projects."""
     answer=laptop.handle(store,room,phrase)
-    if answer is not None:
+    if isinstance(answer,Handover):
+        phrase=str(answer)
+    elif answer is not None:
         return {"answer":answer,"briefing":answer if phrase.startswith("brief me on ") else None}
     phrase=phrase.replace(" in the cloud to "," to ",1)
     if phrase.startswith("work on "):

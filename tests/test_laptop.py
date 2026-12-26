@@ -23,7 +23,9 @@ if args[0]=="agents": print(json.dumps(rows))
 elif "--desktop" in args:
     if not sys.stdout.isatty(): sys.exit("--desktop can't run with redirected output")
 elif "-p" in args:
-    print(json.dumps(dict(is_error=(home/"signed-out").exists(),result="Ice is **less dense**.",
+    form=dict(do="answer",project="",task="",say="Ice is **less dense**.")
+    if (home/"form").exists(): form.update(json.loads((home/"form").read_text()))
+    print(json.dumps(dict(is_error=(home/"signed-out").exists(),result="",structured_output=form,
         session_id=args[[i for i,a in enumerate(args) if a in("--session-id","--resume")][0]+1])))
 elif "--bg" in args:
     if (home/"untrusted").exists(): sys.exit("Workspace not trusted")
@@ -95,9 +97,12 @@ class LaptopTests(unittest.TestCase):
         self.now+=1801; self.say("question four")
         self.assertEqual(session()[0],"--session-id")
         self.assertEqual([c["title"] for c in history(self.home/"voice.sqlite")],["four","three","one"])
+        self.make(folders={"demo":str(self.home/"demo"),"other":str(self.home/"chats")})
+        self.say("question five")  # she has to be told about the new folder
+        self.assertEqual(session()[0],"--session-id")
 
     def test_task_needs_a_yes_and_starts_once(self):
-        self.assertIn("confirm work",self.say("work on demo to add tests"))
+        self.assertIn("Yes or no",self.say("work on demo to add tests"))
         self.assertFalse(self.calls("--bg"))
         self.assertIn("on it",self.say("confirm work"))
         self.say("confirm work")
@@ -169,6 +174,52 @@ class LaptopTests(unittest.TestCase):
             with self.assertRaises(ValueError): self.make(folders={"demo":path})
         with self.assertRaises(ValueError): self.make(folders={},permission_mode="bypassPermissions")
 
+    def means(self,**form):
+        (self.home/"form").write_text(json.dumps(form))
+
+    def test_talking_normally_still_needs_a_yes(self):
+        self.means(do="start",project="Demo",task="Add tests for the scores file.")
+        said=self.say("question could you do those tests for me")
+        self.assertIn("on demo: Add tests for the scores file. Yes or no?",said)
+        self.assertFalse(self.calls("--bg"))
+        self.assertIn("on it",self.say("question yeah, go ahead"))
+        self.assertTrue(self.calls("--bg")[0][1][-1].endswith("Task: Add tests for the scores file"))
+        self.assertIn("still working",self.say("progress on demo"))
+        # With nothing waiting, yes is only conversation
+        self.means(); self.say("question yes")
+        self.assertEqual(len(self.calls("--bg")),1)
+
+    def test_no_and_anything_unclear_start_nothing(self):
+        self.means(do="start",project="demo",task="Add tests")
+        self.say("question add tests"); self.assertIn("Nothing was started",self.say("question no thanks"))
+        self.say("question yes")
+        self.say("question add tests"); self.now+=61; self.say("question yes")
+        for form in (dict(do="start",project="secret",task="Add tests"),dict(do="start",project="demo",task=""),
+                     dict(do="delete",project="demo",task="Add tests"),dict(do="start",project="demo",task="x"*300)):
+            self.store.put("laptop",{}); self.means(**form); self.say("question do it all")
+            self.assertFalse(self.store.get("laptop",{}),form)
+        self.assertFalse(self.calls("--bg"))
+
+    def test_cloud_projects_by_talking(self):
+        self.config["projects"]["site"].update(routine_id="trig_demo",routine_token="x")
+        self.means(do="start",project="site",task="Add a page")
+        self.assertIn("Start Claude Code on site",self.say("question put a page on the site"))
+        with patch("satellite.bridge.VoiceDesk.briefing",None,create=True), \
+             patch("satellite.bridge.VoiceDesk.run",return_value="sent") as run:
+            self.assertEqual(self.say("question yes"),"sent")
+        run.assert_called_once_with("confirm work")
+
+    def test_projects_stay_private_to_allowed_rooms(self):
+        self.say("question what's next on demo")
+        args=self.calls("-p")[-1][1]
+        self.assertEqual(args[args.index("--add-dir")+1],str(self.home/"demo"))
+        self.config["devices"].clear(); self.say("new chat")
+        self.means(do="start",project="demo",task="Add tests")
+        self.assertIn("off",self.say("question what's next on demo"))
+        args=self.calls("-p")[-1][1]
+        self.assertNotIn("--add-dir",args)
+        self.assertNotIn(str(self.home/"demo")," ".join(args))
+
     def test_typing_instead_of_speaking(self):
         say=lambda line: reply(line,self.laptop,self.store,ROOM,self.config)
         self.assertIn("less dense",say("Hey Claudia, why does ice float?"))
@@ -176,7 +227,7 @@ class LaptopTests(unittest.TestCase):
         self.assertEqual(self.calls("-p")[0][1][-1],"why does ice float")
         self.assertIn("Home Assistant",say("Claudia, what time is it"))
         self.assertIn("Home Assistant",say("Alexa, turn off the lights"))
-        self.assertIn("confirm work",say("Claudia, work on demo to add tests"))
+        self.assertIn("Yes or no",say("Claudia, work on demo to add tests"))
         self.assertIn("on it",say("confirm work"))
         self.assertIn("still working",say("Claudia, progress on demo"))
         self.assertIn("new chat",say("Claudia, new chat"))

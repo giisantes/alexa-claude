@@ -29,6 +29,7 @@ On a converted Echo two assistants share the speaker, and the name you say picks
 | “Claudia, work on demo to add tests” | Reads the task back. “Claudia, confirm work” starts a Claude Code job |
 | “Claudia, progress on demo” | Looks for the job's pull request |
 | “Claudia, work on demo to add tests”, with demo a folder on your laptop | The same, but Claude Code works in that folder. Converted Echo only |
+| “Hey Claudia, what's next on demo? Could you do that for me?” | On your laptop you can just talk. She reads the task back and waits for a yes. Converted Echo only |
 | “Claudia, open chat” | Opens what you said and what Claude answered in the Claude app, to read or carry on. Converted Echo only |
 | “Claudia, add name Nova” | “Nova” now reaches Claude too |
 | “Alexa, turn off the kitchen lights” | Home Assistant does it |
